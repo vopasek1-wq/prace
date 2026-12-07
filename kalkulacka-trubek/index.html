@@ -94,9 +94,15 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .price-field { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .price-item { display: grid; gap: 8px; min-width: 0; }
 .price-field[hidden] { display: none; }
-.answer .pieces .total-sum { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--rule); }
-.answer .pieces .total-price { display: block; margin-top: 2px; }
-.answer .pieces .total-price small { font-weight: 400; color: var(--ink-soft); font-size: 13px; }
+.calc { margin-bottom: 8px; }
+.calc-row { display: flex; align-items: baseline; gap: 12px; padding: 3px 0; }
+.calc .k { font-weight: 400; color: var(--ink-soft); white-space: nowrap; }
+.calc .f { flex: 1; font-weight: 400; color: var(--ink-soft); font-size: 13px; text-align: right; white-space: nowrap; }
+.calc .v { min-width: 92px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.calc .first { margin-top: 6px; padding-top: 9px; border-top: 1px solid var(--rule); }
+.calc .sum { margin-top: 6px; padding-top: 9px; border-top: 1px solid var(--rule-strong); }
+.calc .sum .k { color: var(--ink); font-weight: 700; }
+.calc .sum .v { font-size: 20px; color: var(--teal); }
 .firm-tag { display: inline-block; margin-bottom: 6px; padding: 2px 8px; border: 1px solid var(--teal); color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .seg-choice { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 8px; }
 .seg-choice legend { padding: 0; margin-bottom: 8px; }
@@ -305,7 +311,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .page-end[hidden] { display: none; }
 .page-end button { min-height: 44px; padding: 0 24px; }
 .page-end button.primary { width: auto; font-size: 14px; }
-.page-end .hint { flex-basis: 100%; margin: 0; text-align: right; }
 @media print { .page-end { display: none !important; } }
 .print-form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); }
 .print-form button { width: 100%; min-height: 44px; }
@@ -422,7 +427,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   <div class="page-end" id="pageEnd" hidden>
     <button type="button" id="endPrint">Vytisknout</button>
     <button type="button" id="endPdf" class="primary">Uložit jako PDF</button>
-    <p class="hint">PDF se uloží přes tiskové okno prohlížeče: jako tiskárnu vyberte „Uložit jako PDF“.</p>
   </div>
 </div>
 
@@ -781,20 +785,27 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     big.append(el("small", null, "ks"));
     answer.append(big);
     var pieces = el("div", "pieces");
-    pieces.append(el("span", null, "Požadované kusy: " + totalPieces + " ks"));
-    pieces.append(el("span", "total-cuts", "Počet řezů celkem: " + totalCuts));
     var price = cutPrice();
-    if (price !== null) {
-      var tp = el("span", "total-price", "Cena za řezy celkem: " + kc(totalCuts * price) + " ");
-      tp.append(el("small", null, "(" + totalCuts + " × " + kc(price) + ")"));
-      pieces.append(tp);
-    }
     var pprice = pipePrice();
-    if (pprice !== null) {
-      var tt = el("span", "total-price", "Cena za trubky celkem: " + kc(bars.length * pprice) + " ");
-      tt.append(el("small", null, "(" + bars.length + " × " + kc(pprice) + ")"));
-      pieces.append(tt);
-      pieces.append(el("span", "total-price total-sum", "Cena celkem: " + kc(bars.length * pprice + totalCuts * price)));
+    if (price === null) {
+      pieces.append(el("span", null, "Požadované kusy: " + totalPieces + " ks"));
+      pieces.append(el("span", "total-cuts", "Počet řezů celkem: " + totalCuts));
+    } else {
+      // firemní verze: přehled jako tabulka – název, výpočet, částka zarovnaná vpravo
+      var calcT = el("div", "calc");
+      function crow(cls, label, formula, value) {
+        var r = el("div", "calc-row" + (cls ? " " + cls : ""));
+        r.append(el("span", "k", label), el("span", "f", formula || ""), el("b", "v", value));
+        calcT.append(r);
+      }
+      crow(null, "Požadované kusy", "", totalPieces + "\u00a0ks");
+      crow(null, "Počet řezů", "", String(totalCuts));
+      crow("money first", "Řezy", totalCuts + " × " + kc(price), kc(totalCuts * price));
+      if (pprice !== null) {
+        crow("money", "Trubky", bars.length + " × " + kc(pprice), kc(bars.length * pprice));
+        crow("sum", "Cena celkem", "", kc(bars.length * pprice + totalCuts * price));
+      }
+      pieces.append(calcT);
     }
     pieces.append(el("small", "proof", res.proven ? "Nejmenší možný počet trubek (ověřeno)" : "Optimum se nepodařilo ověřit"));
     answer.append(pieces);
