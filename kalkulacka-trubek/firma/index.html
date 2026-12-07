@@ -800,6 +800,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         calcT.append(r);
       }
       calcT.append(el("div", "calc-h", "Množství"));
+      var aluM = document.getElementById("matAlu").checked;
+      crow(null, "Materiál", "Ø 48,3 × " + (aluM ? "4,00" : "4,05") + " mm", aluM ? "Hliník" : "Ocel");
       crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
       crow(null, "Požadované kusy", "", totalPieces + "\u00a0ks");
       crow(null, "Počet řezů", "", String(totalCuts));
