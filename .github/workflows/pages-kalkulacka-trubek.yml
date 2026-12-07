@@ -2,6 +2,7 @@ name: Kalkulačka trubek – GitHub Pages
 
 # Na Pages se nahrává jen složka kalkulacka-trubek (ostatní složky repozitáře se nezveřejňují).
 # Adresa: https://<uživatel>.github.io/<repozitář>/kalkulacka-trubek/
+# Firemní verze s cenou řezání: https://<uživatel>.github.io/<repozitář>/kalkulacka-trubek/firma/
 # Jednorázově je potřeba v Settings → Pages nastavit Source: GitHub Actions.
 
 on:
@@ -9,6 +10,7 @@ on:
     branches: [main]
     paths:
       - kalkulacka-trubek/index.html
+      - kalkulacka-trubek/firma/index.html
       - .github/workflows/pages-kalkulacka-trubek.yml
   workflow_dispatch:
 
@@ -32,8 +34,10 @@ jobs:
 
       - name: Připravit stránku
         run: |
-          mkdir -p _site/kalkulacka-trubek
+          node kalkulacka-trubek/make-firma.js --check
+          mkdir -p _site/kalkulacka-trubek/firma
           cp kalkulacka-trubek/index.html _site/kalkulacka-trubek/index.html
+          cp kalkulacka-trubek/firma/index.html _site/kalkulacka-trubek/firma/index.html
 
       - uses: actions/configure-pages@v5
 

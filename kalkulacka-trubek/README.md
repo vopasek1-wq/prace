@@ -44,3 +44,18 @@ zadání porovnávají výsledek s přesným minimem. Spouští je i GitHub Acti
 
 Workflow `.github/workflows/pages-kalkulacka-trubek.yml` nahraje na Pages jen tuto stránku. Jednorázově je potřeba
 v *Settings → Pages* nastavit **Source: GitHub Actions**. Adresa: `https://<uživatel>.github.io/prace/kalkulacka-trubek/`.
+
+## Firemní verze s cenou řezání
+
+`firma/index.html` je stejná kalkulačka pro interní použití (na GitHub Pages `…/kalkulacka-trubek/firma/`).
+Navíc má pole **Cena za 1 řez** (předvyplněno 30 Kč, dá se přepsat, hodnota se pamatuje v prohlížeči) a ve
+výsledku **Cenu za řezy celkem** (počet řezů × cena za řez). Cena je i v kopii plánu, e-mailu a CSV.
+Stránka má štítek „Interní verze“ a vyhledávače ji neindexují. Zákaznická verze cenu neukazuje.
+
+Ručně se upravuje jen `index.html`; firemní verze se z ní vytvoří příkazem
+
+```
+node kalkulacka-trubek/make-firma.js
+```
+
+Test i nasazení na Pages hlídají, že je `firma/index.html` aktuální.

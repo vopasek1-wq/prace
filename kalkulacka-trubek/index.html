@@ -91,6 +91,12 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .label { font-size: 14px; font-weight: 700; color: var(--ink); }
 .fields { display: grid; gap: 14px; }
 .units .choices span { min-height: 36px; }
+.price-field { display: grid; gap: 8px; }
+.price-field[hidden] { display: none; }
+.price-field .unit { max-width: calc(50% - 4px); }
+.answer .pieces .total-price { display: block; margin-top: 2px; }
+.answer .pieces .total-price small { font-weight: 400; color: var(--ink-soft); font-size: 13px; }
+.firm-tag { display: inline-block; margin-bottom: 6px; padding: 2px 8px; border: 1px solid var(--teal); color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .seg-choice { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 8px; }
 .seg-choice legend { padding: 0; margin-bottom: 8px; }
 /* přepínač jako volba varianty na stránce produktu */
@@ -354,6 +360,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
             <label><input type="radio" name="unit" id="unitMm" value="mm" checked><span>mm</span></label>
           </div>
         </fieldset>
+        <div class="price-field" id="priceField" hidden>
+          <label class="label" for="cutPrice">Cena za 1 řez</label>
+          <span class="unit" data-u="Kč"><input type="number" id="cutPrice" min="0" step="1" value="30" inputmode="decimal"></span>
+        </div>
       </div>
 
       <div class="pieces">
@@ -406,6 +416,16 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   var COLORS = ["#4673bb", "#c25449", "#e0a93f", "#357a65", "#7ec0d2", "#8264ae", "#dd9a5f", "#66767f", "#8d6948", "#aab866",
                 "#2f5f9e", "#d17f8a", "#c9b24a", "#6fb99a", "#397b90", "#b08fc9", "#b5532f", "#a7b3ba", "#7a5a3c", "#6f9c4b"];
   var STORE_KEY = "rezaci-plan-v2";
+  // firemní verze (firma/index.html) má na <html> atribut data-firma: navíc ukazuje cenu řezání
+  var FIRMA = document.documentElement.hasAttribute("data-firma");
+  var PRICE_KEY = "rezaci-cena-v1";
+  var PRICE_DEFAULT = 30;
+  function cutPrice() {
+    if (!FIRMA) return null;
+    var v = parseFloat(document.getElementById("cutPrice").value);
+    return isFinite(v) && v >= 0 ? v : 0;
+  }
+  function kc(n) { return n.toLocaleString("cs-CZ", { maximumFractionDigits: 2 }) + "\u00a0Kč"; }
   var KERF = 3; // prořez pilou v mm, pevně daný
   var STOCK = 6000; // délka trubky v mm, pevně daná
   var OUTER_D = 48.3; // vnější průměr trubky v mm
@@ -738,6 +758,12 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var pieces = el("div", "pieces");
     pieces.append(el("span", null, "Požadované kusy: " + totalPieces + " ks"));
     pieces.append(el("span", "total-cuts", "Počet řezů celkem: " + totalCuts));
+    var price = cutPrice();
+    if (price !== null) {
+      var tp = el("span", "total-price", "Cena za řezy celkem: " + kc(totalCuts * price) + " ");
+      tp.append(el("small", null, "(" + totalCuts + " × " + kc(price) + ")"));
+      pieces.append(tp);
+    }
     pieces.append(el("small", "proof", res.proven ? "Nejmenší možný počet trubek (ověřeno)" : "Optimum se nepodařilo ověřit"));
     answer.append(pieces);
     document.getElementById("toprow").classList.add("has-answer");
@@ -856,7 +882,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var spec = document.getElementById("matAlu").checked ? "Hliníková trubka Ø 48,3 mm, tloušťka stěny 4,00 mm" : "Ocelová lešenářská trubka Ø 48,3 mm, tloušťka stěny 4,05 mm";
       var lines = [spec, "Prořez " + lenTxt(kerf) + ", délka trubky " + lenTxt(stock), ""];
       lines.push("Celkem je potřeba " + bars.length + " trubek.");
-      lines.push("Požadované kusy: " + totalPieces + " ks, počet řezů celkem: " + totalCuts + ", celkový zbytek materiálu: " + lenTxt(totalRest), "");
+      lines.push("Požadované kusy: " + totalPieces + " ks, počet řezů celkem: " + totalCuts + ", celkový zbytek materiálu: " + lenTxt(totalRest));
+      if (price !== null) lines.push("Cena za řezy celkem: " + kc(totalCuts * price) + " (" + totalCuts + " × " + kc(price) + ")");
+      lines.push("");
       var f = 1;
       groups.forEach(function (g) {
         var t2 = f + g.count - 1;
@@ -880,6 +908,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         f = t2 + 1;
       });
       rows.push(["Celkem", bars.length, "", "", totalCuts, lenNum(totalRest).replace(/\s/g, "")]);
+      if (price !== null) {
+        rows.push([]);
+        rows.push(["Cena za 1 řez (Kč)", price]);
+        rows.push(["Cena za řezy celkem (Kč)", totalCuts * price]);
+      }
       return "\ufeff" + rows.map(function (r) { return r.map(cell).join(";"); }).join("\r\n");
     }
 
@@ -1042,6 +1075,23 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       window.print();
     });
   })();
+
+  // firemní verze: pole ceny je vidět, hodnota se pamatuje a změna hned přepočítá cenu
+  if (FIRMA) {
+    var priceIn = document.getElementById("cutPrice");
+    document.getElementById("priceField").hidden = false;
+    var tag = el("span", "firm-tag", "Interní verze");
+    var h1 = document.querySelector(".masthead h1");
+    h1.parentNode.insertBefore(tag, h1);
+    try {
+      var sp = localStorage.getItem(PRICE_KEY);
+      if (sp !== null && isFinite(parseFloat(sp))) priceIn.value = sp;
+    } catch (e) { /* úložiště nemusí být dostupné */ }
+    priceIn.addEventListener("input", function () {
+      try { localStorage.setItem(PRICE_KEY, priceIn.value); } catch (e) { /* ignorovat */ }
+      if (document.getElementById("toprow").classList.contains("has-answer")) calc();
+    });
+  }
 
   function save() {
     try {
