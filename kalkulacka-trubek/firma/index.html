@@ -311,11 +311,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   body.printing-form #form button, body.printing-form #form .actions, body.printing-form #form .bulk,
   body.printing-form #form .error, body.printing-form #form .print-form, body.printing-form .prow.blank { display: none !important; }
 }
-.page-end { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); }
-.page-end[hidden] { display: none; }
-.page-end button { min-height: 44px; padding: 0 24px; }
-.page-end button.primary { width: auto; font-size: 14px; }
-@media print { .page-end { display: none !important; } }
 .print-form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); }
 .print-form button { width: 100%; min-height: 44px; }
 </style>
@@ -428,10 +423,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       <section class="results" id="results"></section>
     </div>
   </main>
-  <div class="page-end" id="pageEnd" hidden>
-    <button type="button" id="endPrint">Vytisknout</button>
-    <button type="button" id="endPdf" class="primary">Uložit jako PDF</button>
-  </div>
 </div>
 
 <script>
@@ -821,7 +812,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     pieces.append(el("small", "proof", res.proven ? "Nejmenší možný počet trubek (ověřeno)" : "Optimum se nepodařilo ověřit"));
     answer.append(pieces);
     document.getElementById("toprow").classList.add("has-answer");
-    syncPageEnd();
 
     // plán řezání
     var plan = el("section", "plan");
@@ -1160,23 +1150,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     });
   }
 
-  // firemní verze: tisk a PDF na konci stránky (jen když je spočítaný výsledek a stránka není vložená v rámu)
-  var endEmbedded = false;
-  try { endEmbedded = window.self !== window.top; } catch (e) { endEmbedded = true; }
-  function syncPageEnd() {
-    document.getElementById("pageEnd").hidden = !FIRMA || endEmbedded ||
-      !document.getElementById("toprow").classList.contains("has-answer");
-  }
-  document.getElementById("endPrint").addEventListener("click", function () { window.print(); });
-  document.getElementById("endPdf").addEventListener("click", function () {
-    // název PDF navrhne prohlížeč podle titulku stránky
-    var old = document.title, d = new Date();
-    function p2(n) { return (n < 10 ? "0" : "") + n; }
-    document.title = "Rezani trubek " + d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
-    window.addEventListener("afterprint", function () { document.title = old; }, { once: true });
-    window.print();
-  });
-
   function save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
@@ -1302,7 +1275,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     document.getElementById("status").textContent = "";
     document.getElementById("answer").innerHTML = "";
     document.getElementById("toprow").classList.remove("has-answer");
-    syncPageEnd();
     var box = el("div", "empty");
     var hd = el("div", "hd");
     hd.append(el("strong", null, "Zatím žádný výpočet"));
