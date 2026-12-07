@@ -96,14 +96,17 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .price-item { display: grid; gap: 8px; min-width: 0; }
 .price-field[hidden] { display: none; }
 .calc { margin-bottom: 8px; }
+.answer.firm { grid-template-rows: 1fr; padding-top: 0; }
+.answer.firm .pieces { border-top: 0; padding-top: 14px; }
 .calc-row { display: flex; align-items: baseline; gap: 12px; padding: 3px 0; }
 .calc .k { font-weight: 400; color: var(--ink-soft); white-space: nowrap; }
 .calc .f { flex: 1; font-weight: 400; color: var(--ink-soft); font-size: 13px; text-align: right; white-space: nowrap; }
 .calc .v { min-width: 92px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.calc .first { margin-top: 6px; padding-top: 9px; border-top: 1px solid var(--rule); }
-.calc .sum { margin-top: 6px; padding-top: 9px; border-top: 1px solid var(--rule-strong); }
-.calc .sum .k { color: var(--ink); font-weight: 700; }
-.calc .sum .v { font-size: 20px; color: var(--teal); }
+.calc-h { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--teal); padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid var(--rule); }
+.calc-h.money-h { margin-top: 14px; }
+.calc .sum { margin-top: 8px; padding: 10px 12px; background: var(--paper); border: 1px solid var(--rule-strong); border-left: 3px solid var(--teal); align-items: center; }
+.calc .sum .k { color: var(--ink); font-weight: 700; font-size: 15px; }
+.calc .sum .v { font-size: 22px; color: var(--teal); }
 .firm-tag { display: inline-block; margin-bottom: 6px; padding: 2px 8px; border: 1px solid var(--teal); color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .seg-choice { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 8px; }
 .seg-choice legend { padding: 0; margin-bottom: 8px; }
@@ -781,13 +784,17 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     // odpověď: žlutý blok s počtem trubek a počet kusů mezi parametry vpravo
     var answer = document.getElementById("answer");
     answer.innerHTML = "";
-    answer.append(el("span", "label", "Celkový počet trubek k nařezání"));
-    var big = el("b", "big", String(bars.length));
-    big.append(el("small", null, "ks"));
-    answer.append(big);
-    var pieces = el("div", "pieces");
     var price = cutPrice();
     var pprice = pipePrice();
+    // ve firemní verzi je počet trubek jen další řádek přehledu, ve stejné velikosti jako ostatní
+    answer.classList.toggle("firm", price !== null);
+    if (price === null) {
+      answer.append(el("span", "label", "Celkový počet trubek k nařezání"));
+      var big = el("b", "big", String(bars.length));
+      big.append(el("small", null, "ks"));
+      answer.append(big);
+    }
+    var pieces = el("div", "pieces");
     if (price === null) {
       pieces.append(el("span", null, "Požadované kusy: " + totalPieces + " ks"));
       pieces.append(el("span", "total-cuts", "Počet řezů celkem: " + totalCuts));
@@ -799,12 +806,15 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         r.append(el("span", "k", label), el("span", "f", formula || ""), el("b", "v", value));
         calcT.append(r);
       }
+      calcT.append(el("div", "calc-h", "Množství"));
+      crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
       crow(null, "Požadované kusy", "", totalPieces + "\u00a0ks");
       crow(null, "Počet řezů", "", String(totalCuts));
-      crow("money first", "Řezy", totalCuts + " × " + kc(price), kc(totalCuts * price));
+      calcT.append(el("div", "calc-h money-h", "Cena"));
+      crow(null, "Řezy", totalCuts + " × " + kc(price), kc(totalCuts * price));
       if (pprice !== null) {
-        crow("money", "Trubky", bars.length + " × " + kc(pprice), kc(bars.length * pprice));
-        crow("sum", "Cena celkem", "", kc(bars.length * pprice + totalCuts * price));
+        crow(null, "Trubky", bars.length + " × " + kc(pprice), kc(bars.length * pprice));
+        crow("sum", "Celkem", "", kc(bars.length * pprice + totalCuts * price));
       }
       pieces.append(calcT);
     }
