@@ -52,7 +52,7 @@ Navíc má na jednom řádku pole **Cena za 1 řez** (předvyplněno 30 Kč) a *
 nepočítá se); obě se dají přepsat a pamatují se v prohlížeči. Ve výsledku je **Cena za řezy celkem** (počet řezů
 × cena za řez), a když je zadaná cena trubky, také **Cena za trubky celkem** a **Cena celkem**. Ceny jsou i v kopii
 plánu, e-mailu a CSV.
-Stránka má štítek „Interní verze“ a vyhledávače ji neindexují. Zákaznická verze cenu neukazuje.
+Tlačítko „Vytisknout zadání“ v interní verzi není. Stránka má štítek „Interní verze“ a vyhledávače ji neindexují. Zákaznická verze cenu neukazuje.
 
 Ručně se upravuje jen `index.html`; firemní verze se z ní vytvoří příkazem
 
