@@ -526,7 +526,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
       { name: "_rels/.rels", data: head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
-      { name: "xl/workbook.xml", data: head + "<workbook " + NS + " " + RNS + '><sheets><sheet name="Plán řezání" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+      { name: "xl/workbook.xml", data: head + "<workbook " + NS + " " + RNS + '><sheets><sheet name="Řezání trubek" sheetId="1" r:id="rId1"/></sheets></workbook>' },
       { name: "xl/_rels/workbook.xml.rels", data: head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
         '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
         '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
@@ -1041,31 +1041,15 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     // řádky tabulky pro Excel: styl řádku (title / section / head / total) a buňky (číslo zůstane číslem)
     function sheetRows() {
       function L(mm) { return Math.round((cm() ? mm / 10 : mm) * 100) / 100; }
-      var alu = document.getElementById("matAlu").checked;
-      var d = new Date();
       var R = [];
       function row(style, cells) { R.push({ style: style, cells: cells || [] }); }
-      row("title", ["Řezání trubek – plán řezání"]);
-      row(null, ["Datum", d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear()]);
-      row(null, ["Materiál", (alu ? "Hliník" : "Ocel") + ", Ø 48,3 × " + (alu ? "4,00" : "4,05") + " mm"]);
-      row(null, ["Délka trubky (" + unit + ")", L(stock)]);
-      row(null, ["Prořez (" + unit + ")", L(kerf)]);
+      row("title", ["Řezání trubek"]);
       row();
       row("section", ["Souhrn"]);
       row(null, ["Trubky k nařezání (ks)", bars.length]);
       row(null, ["Požadované kusy (ks)", totalPieces]);
       row(null, ["Počet řezů", totalCuts]);
       row(null, ["Celkový zbytek (" + unit + ")", L(totalRest)]);
-      row();
-      row("section", ["Plán řezání"]);
-      row("head", ["Trubky", "Počet trubek", "Nářezy z jedné trubky", "Řezů na trubku", "Řezů celkem", "Odřezek (" + unit + ")"]);
-      var f = 1;
-      groups.forEach(function (g) {
-        var t2 = f + g.count - 1;
-        row(null, [g.count === 1 ? String(f) : f + "–" + t2, g.count, piecesText(g.pieces).replace(/\u00a0/g, " "), cutsOf(g), cutsOf(g) * g.count, L(g.rest)]);
-        f = t2 + 1;
-      });
-      row("total", ["Celkem", bars.length, "", "", totalCuts, L(totalRest)]);
       row();
       row("section", ["Přehled délek"]);
       row("head", ["Délka (" + unit + ")", "Počet kusů", "Celková délka (" + unit + ")"]);
@@ -1098,7 +1082,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     if (!embedded) {
       btn("Kopírovat odkaz", null, function (b) { copyText(shareUrl(), b); });
       btn("Stáhnout Excel", null, function () {
-        var url = URL.createObjectURL(new Blob([buildXlsx(sheetRows(), [26, 14, 34, 16, 14, 16])],
+        var url = URL.createObjectURL(new Blob([buildXlsx(sheetRows(), [26, 14, 20, 16])],
           { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
         var a = document.createElement("a");
         var dt = new Date();
