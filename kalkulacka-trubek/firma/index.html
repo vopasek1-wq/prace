@@ -801,7 +801,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       }
       calcT.append(el("div", "calc-h", "Množství"));
       var aluM = document.getElementById("matAlu").checked;
-      crow(null, "Materiál", "Ø 48,3 × " + (aluM ? "4,00" : "4,05") + " mm", aluM ? "Hliník" : "Ocel");
+      crow(null, "Materiál", "", aluM ? "Hliník" : "Ocel");
       crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
       crow(null, "Požadované kusy", "", totalPieces + "\u00a0ks");
       crow(null, "Počet řezů", "", String(totalCuts));
@@ -951,25 +951,49 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       });
       return lines;
     }
+    // CSV pro Excel: oddíly s nadpisy, čísla bez mezer (aby se s nimi dalo počítat), desetinná čárka
     function csvText() {
       function cell(v) { v = String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-      var rows = [["Trubky", "Počet trubek", "Nářezy", "Řezů na trubku", "Řezů celkem", "Odřezek (" + unit + ")"]];
+      function num(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
+      function len(mm) { return lenNum(mm).replace(/\s/g, ""); }
+      var alu = document.getElementById("matAlu").checked;
+      var d = new Date();
+      var rows = [];
+      rows.push(["ŘEZÁNÍ TRUBEK – PLÁN ŘEZÁNÍ"]);
+      rows.push(["Datum", d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear()]);
+      rows.push(["Materiál", (alu ? "Hliník" : "Ocel") + ", Ø 48,3 × " + (alu ? "4,00" : "4,05") + " mm"]);
+      rows.push(["Délka trubky (" + unit + ")", len(stock)]);
+      rows.push(["Prořez (" + unit + ")", len(kerf)]);
+      rows.push([]);
+      rows.push(["SOUHRN"]);
+      rows.push(["Trubky k nařezání (ks)", bars.length]);
+      rows.push(["Požadované kusy (ks)", totalPieces]);
+      rows.push(["Počet řezů", totalCuts]);
+      rows.push(["Celkový zbytek (" + unit + ")", len(totalRest)]);
+      rows.push([]);
+      rows.push(["PLÁN ŘEZÁNÍ"]);
+      rows.push(["Trubky", "Počet trubek", "Nářezy z jedné trubky", "Řezů na trubku", "Řezů celkem", "Odřezek (" + unit + ")"]);
       var f = 1;
       groups.forEach(function (g) {
         var t2 = f + g.count - 1;
-        rows.push([g.count === 1 ? String(f) : f + "–" + t2, g.count, piecesText(g.pieces).replace(/\u00a0/g, ""), cutsOf(g), cutsOf(g) * g.count, lenNum(g.rest).replace(/\s/g, "")]);
+        rows.push([g.count === 1 ? String(f) : f + "–" + t2, g.count, piecesText(g.pieces).replace(/\u00a0/g, " "), cutsOf(g), cutsOf(g) * g.count, len(g.rest)]);
         f = t2 + 1;
       });
-      rows.push(["Celkem", bars.length, "", "", totalCuts, lenNum(totalRest).replace(/\s/g, "")]);
+      rows.push(["Celkem", bars.length, "", "", totalCuts, len(totalRest)]);
+      rows.push([]);
+      rows.push(["PŘEHLED DÉLEK"]);
+      rows.push(["Délka (" + unit + ")", "Počet kusů", "Celková délka (" + unit + ")"]);
+      demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (x) {
+        rows.push([len(x.len), x.qty, len(x.len * x.qty)]);
+      });
+      rows.push(["Celkem", totalPieces, len(totalLen)]);
       if (price !== null) {
         rows.push([]);
-        rows.push(["Cena za 1 řez (Kč)", price]);
-        rows.push(["Cena za řezy celkem (Kč)", totalCuts * price]);
-      }
-      if (pprice !== null) {
-        rows.push(["Cena za 1 ks trubky (Kč)", pprice]);
-        rows.push(["Cena za trubky celkem (Kč)", bars.length * pprice]);
-        rows.push(["Cena celkem (Kč)", bars.length * pprice + totalCuts * price]);
+        rows.push(["CENA"]);
+        rows.push(["Položka", "Množství", "Cena za kus (Kč)", "Částka (Kč)"]);
+        rows.push(["Řezy", totalCuts, num(price), num(totalCuts * price)]);
+        if (pprice !== null) rows.push(["Trubky", bars.length, num(pprice), num(bars.length * pprice)]);
+        rows.push(["Celkem", "", "", num(totalCuts * price + (pprice !== null ? bars.length * pprice : 0))]);
       }
       return "\ufeff" + rows.map(function (r) { return r.map(cell).join(";"); }).join("\r\n");
     }
@@ -990,7 +1014,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       btn("Stáhnout CSV", null, function () {
         var url = URL.createObjectURL(new Blob([csvText()], { type: "text/csv;charset=utf-8" }));
         var a = document.createElement("a");
-        a.href = url; a.download = "rezani-trubek.csv";
+        var dt = new Date();
+        a.href = url; a.download = "rezani-trubek-" + dt.getFullYear() + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + ("0" + dt.getDate()).slice(-2) + ".csv";
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       });
