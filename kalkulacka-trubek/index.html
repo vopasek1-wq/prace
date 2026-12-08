@@ -991,7 +991,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
       crow(null, "Počet řezů", "", String(totalCuts));
       calcT.append(el("div", "calc-h money-h", "Cena"));
-      crow(null, "Řezy", totalCuts + " × " + kc(price), kc(totalCuts * price));
+      crow(null, "Řezání", totalCuts + " × " + kc(price), kc(totalCuts * price));
       if (pprice !== null) {
         crow(null, "Trubky", bars.length + " × " + kc(pprice), kc(bars.length * pprice));
         crow("sum", "Celkem", "", kc(bars.length * pprice + totalCuts * price));
