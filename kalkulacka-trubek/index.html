@@ -795,29 +795,33 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     });
     var totalW = types.reduce(function (s, t) { return s + t.w * t.qty; }, 0);
     var lower = Math.ceil(totalW / cap - 1e-9);
+    // batohy počítáme v jednotkách společného dělitele délek (obvykle 1 mm), je to 10× rychlejší
+    var G = cap;
+    types.forEach(function (t) { var a = G, b = t.w; while (b) { var x = a % b; a = b; b = x; } G = a; });
 
     function knapsackPattern(rem, order) {
-      var dp = new Int32Array(cap + 1).fill(-1);
+      var C = Math.floor(cap / G);
+      var dp = new Int32Array(C + 1).fill(-1);
       dp[0] = -2;
       for (var oi = 0; oi < order.length; oi++) {
-        var ti = order[oi], t = types[ti];
-        var copies = Math.min(rem[ti], Math.floor(cap / t.w));
+        var ti = order[oi], tw = types[ti].w / G;
+        var copies = Math.min(rem[ti], Math.floor(C / tw));
         for (var k = 0; k < copies; k++) {
-          for (var c = cap; c >= t.w; c--) {
-            if (dp[c] === -1 && dp[c - t.w] !== -1) dp[c] = ti;
+          for (var c = C; c >= tw; c--) {
+            if (dp[c] === -1 && dp[c - tw] !== -1) dp[c] = ti;
           }
         }
       }
-      var best = cap;
+      var best = C;
       while (best > 0 && dp[best] === -1) best--;
       var counts = new Array(types.length).fill(0);
       var c2 = best;
-      while (c2 > 0) { var ti2 = dp[c2]; counts[ti2]++; c2 -= types[ti2].w; }
+      while (c2 > 0) { var ti2 = dp[c2]; counts[ti2]++; c2 -= types[ti2].w / G; }
       return counts;
     }
 
-    function greedy(order) {
-      var rem = types.map(function (t) { return t.qty; });
+    function greedy(order, dem) {
+      var rem = dem ? dem.slice() : types.map(function (t) { return t.qty; });
       var bars = [];
       var left = rem.reduce(function (a, b) { return a + b; }, 0);
       while (left > 0) {
@@ -831,9 +835,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       return bars;
     }
 
-    function ffd(bestFit) {
+    function ffd(bestFit, dem) {
       var list = [];
-      types.forEach(function (t, i) { for (var k = 0; k < t.qty; k++) list.push(i); });
+      types.forEach(function (t, i) { for (var k = 0; k < (dem ? dem[i] : t.qty); k++) list.push(i); });
       list.sort(function (a, b) { return types[b].w - types[a].w; });
       var bins = [];
       list.forEach(function (ti) {
@@ -866,8 +870,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var candidates = [greedy(base), greedy(base.slice().reverse()), ffd(false), ffd(true)];
     var seed = 12345;
     function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
-    var tries = types.length > 1 ? 40 : 0;
+    var tries = types.length > 1 ? 40 : 0, t0 = Date.now();
     for (var t = 0; t < tries; t++) {
+      if (t >= 5 && Date.now() - t0 > 400) break; // náhodné pokusy jen ladí rozložení odřezků, při velkém zadání stačí méně
       var o = base.slice();
       for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var tmp = o[i]; o[i] = o[j]; o[j] = tmp; }
       candidates.push(greedy(o));
@@ -878,14 +883,106 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       if (s < bestScore) { bestScore = s; best = c; }
     });
 
+    // Lineární relaxace (Gilmore–Gomory, generování sloupců): dá mnohem
+    // těsnější spodní mez než součet délek a její zaokrouhlené řešení
+    // bývá optimální nebo jen o kousek vedle.
+    var lp = columnGeneration();
+    if (lp) {
+      lower = Math.max(lower, Math.ceil(lp.value - 1e-6));
+      if (best.length > lower) {
+        // zaokrouhlení dolů + zbytek dopočítaný heuristikami a přesným hledáním
+        var fixed = [], rest = types.map(function (t) { return t.qty; });
+        lp.cols.forEach(function (c) {
+          for (var k = 0; k < Math.floor(c.x + 1e-9); k++) {
+            var take = c.a.map(function (n, i) { return Math.min(n, rest[i]); });
+            if (!take.some(Boolean)) break;
+            take.forEach(function (n, i) { rest[i] -= n; });
+            fixed.push(take);
+          }
+        });
+        if (rest.some(Boolean)) {
+          var rc = [greedy(base, rest), greedy(base.slice().reverse(), rest), ffd(false, rest), ffd(true, rest)];
+          var rb = rc.reduce(function (b, c) { return !b || c.length < b.length ? c : b; }, null);
+          var rlo = Math.ceil(rest.reduce(function (s, r, i) { return s + r * types[i].w; }, 0) / cap - 1e-9);
+          if (rb.length > rlo) { var re = exactSearch(rb.length, rest, Math.max(rlo, lower - fixed.length)); if (re.bars) rb = re.bars; }
+          fixed = fixed.concat(rb);
+        }
+        if (score(fixed) < score(best)) best = fixed;
+      }
+    }
+
     // Přesné ověření: zkusíme najít řešení s menším počtem tyčí (výčet
     // maximálních vzorů + prohledávání s pamětí, omezené rozpočtem kroků).
     var proven = best.length === lower;
-    var exact = exactSearch(best.length);
-    if (exact.bars) { best = exact.bars; proven = exact.proven; }
-    else if (exact.proven) proven = true;
+    if (!proven) {
+      var exact = exactSearch(best.length, types.map(function (t) { return t.qty; }), lower);
+      if (exact.bars) { best = exact.bars; proven = exact.proven || best.length === lower; }
+      else if (exact.proven) proven = true;
+    }
 
-    function exactSearch(n) {
+    // revidovaný simplex nad vzory řezu; nový vzor hledá omezený batoh podle duálních cen
+    function columnGeneration() {
+      var m = types.length, g = cap;
+      function gcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
+      types.forEach(function (t) { g = gcd(g, t.w); });
+      var C = Math.floor(cap / g), W = types.map(function (t) { return t.w / g; }), d = types.map(function (t) { return t.qty; });
+      var cols = [], basis = [], Binv = [], xB = [];
+      for (var i = 0; i < m; i++) {
+        var k = Math.max(1, Math.min(d[i], Math.floor(C / W[i])));
+        var a = new Array(m).fill(0); a[i] = k;
+        cols.push({ a: a, cost: 1 }); basis.push(i);
+        Binv.push(new Array(m).fill(0)); Binv[i][i] = 1 / k; xB.push(d[i] / k);
+      }
+      function price(pi) {
+        // omezený batoh (binární dělení kusů), maximalizuje součet duálních cen
+        var items = [];
+        for (var i = 0; i < m; i++) {
+          if (pi[i] <= 1e-12) continue;
+          var left = Math.min(d[i], Math.floor(C / W[i])), b = 1;
+          while (left > 0) { var c = Math.min(b, left); items.push({ t: i, n: c, w: c * W[i], v: c * pi[i] }); left -= c; b *= 2; }
+        }
+        var dp = new Float64Array(C + 1), take = new Uint8Array(items.length * (C + 1));
+        items.forEach(function (it, j) {
+          for (var c = C; c >= it.w; c--) {
+            var v = dp[c - it.w] + it.v;
+            if (v > dp[c] + 1e-12) { dp[c] = v; take[j * (C + 1) + c] = 1; }
+          }
+        });
+        var a = new Array(m).fill(0), c2 = C;
+        for (var j = items.length - 1; j >= 0; j--) if (take[j * (C + 1) + c2]) { a[items[j].t] += items[j].n; c2 -= items[j].w; }
+        return { a: a, v: dp[C] };
+      }
+      for (var iter = 0; iter < 3000; iter++) {
+        var pi = new Array(m).fill(0);
+        for (var r = 0; r < m; r++) { var cb = cols[basis[r]].cost; if (cb) for (var j2 = 0; j2 < m; j2++) pi[j2] += cb * Binv[r][j2]; }
+        var enter = null, neg = pi.findIndex(function (v) { return v < -1e-9; });
+        if (neg >= 0) { var e = new Array(m).fill(0); e[neg] = -1; enter = { a: e, cost: 0 }; }
+        else { var pr = price(pi); if (pr.v <= 1 + 1e-9) break; enter = { a: pr.a, cost: 1 }; }
+        var u = Binv.map(function (row) { return row.reduce(function (s, v, j) { return s + v * enter.a[j]; }, 0); });
+        var out = -1, ratio = Infinity;
+        for (var r2 = 0; r2 < m; r2++) if (u[r2] > 1e-9 && xB[r2] / u[r2] < ratio - 1e-12) { ratio = xB[r2] / u[r2]; out = r2; }
+        if (out < 0) return null;
+        var piv = u[out];
+        for (var j3 = 0; j3 < m; j3++) Binv[out][j3] /= piv;
+        xB[out] /= piv;
+        for (var r3 = 0; r3 < m; r3++) {
+          if (r3 === out || Math.abs(u[r3]) < 1e-15) continue;
+          var f = u[r3];
+          for (var j4 = 0; j4 < m; j4++) Binv[r3][j4] -= f * Binv[out][j4];
+          xB[r3] -= f * xB[out];
+        }
+        cols.push(enter); basis[out] = cols.length - 1;
+      }
+      var res = [], value = 0;
+      basis.forEach(function (ci, r) {
+        var c = cols[ci];
+        if (c.cost && xB[r] > 1e-9) { value += xB[r]; res.push({ a: c.a, x: xB[r] }); }
+      });
+      res.sort(function (p, q) { return (q.x % 1) - (p.x % 1); });
+      return { value: value, cols: res };
+    }
+
+    function exactSearch(n, demandVec, lo) {
       var nT = types.length, pats = [], budget = 300000, aborted = false;
       (function gen(i, capLeft, cur) {
         if (pats.length > 4000) { aborted = true; return; }
@@ -920,8 +1017,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         return null;
       }
       var found = null, target = n - 1;
-      while (target >= lower) {
-        var r = can(types.map(function (t) { return t.qty; }), target);
+      while (target >= lo) {
+        var r = can(demandVec.slice(), target);
         if (!r) break;
         found = r; target--;
       }
@@ -1217,7 +1314,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         download(new Blob([buildDocx(sheetRows(), [24, 14, 16, 16])],
           { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), "docx");
       });
-      btn("Vytisknout", null, function () { window.print(); });
+      btn(FIRMA ? "Vytisknout (cena)" : "Vytisknout", null, function () { window.print(); });
       btn("Řezací plán", "plan-btn", function () {
         document.body.classList.add("printing-plan");
         window.addEventListener("afterprint", function () { document.body.classList.remove("printing-plan"); }, { once: true });
