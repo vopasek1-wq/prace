@@ -18,8 +18,9 @@ v prohlížeči, nic se neinstaluje a funguje i bez internetu (písmo Open Sans 
 * Tlačítko **Vytisknout zadání** na konci levého panelu vytiskne jen zadání (materiál, jednotky a vyplněné
   délky) bez nadpisu, výkresu a výsledků. Tlačítko **Vytisknout** u výsledků tiskne plán řezání.
 * Pole **Materiál** odkazuje na stránku produktu na movitech.cz.
-* **Stáhnout Excel** uloží soubor `.xlsx` (vytváří se přímo v prohlížeči, bez knihoven) s oddíly Souhrn,
-  Přehled délek a v interní verzi Cena; čísla jsou čísla, nadpisy tučně. Soubor má v názvu datum.
+* **Stáhnout Excel** uloží soubor `.xlsx` (vytváří se přímo v prohlížeči, bez knihoven) s oddíly Množství,
+  v interní verzi Cena a Přehled délek; tabulky jsou ohraničené, řádky Celkem zvýrazněné a čísla nesou jednotku
+  ve formátu buňky („16 ks“, „3 740 mm“, „1 350 Kč“), takže zůstávají čísly. Soubor má v názvu datum.
   (Dřívější CSV se v Excelu rozpadalo podle místního nastavení oddělovače.)
 * Zadání se pamatuje v prohlížeči. Výsledek jde zkopírovat, poslat e-mailem, stáhnout jako soubor Excel, vytisknout nebo sdílet
   odkazem se zadáním (`#ocel-3740x10-2465x12`, desetinná tečka je `p`). Tisk, Excel, odkaz a e-mail jsou jen ve
