@@ -887,7 +887,47 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     // Lineární relaxace (Gilmore–Gomory, generování sloupců): dá mnohem
     // těsnější spodní mez než součet délek a její zaokrouhlené řešení
     // bývá optimální nebo jen o kousek vedle.
-    var lp = columnGeneration();
+    var lp = columnGeneration(types.map(function (t) { return t.qty; }));
+    // Opakované zaokrouhlování: vezmeme celé násobky vzorů z LP, a když už
+    // žádný vzor nemá hodnotu aspoň 1, použijeme jednou ten největší;
+    // na zbytek poptávky se LP spočítá znovu.
+    if (lp) {
+      var lpLow = Math.ceil(lp.value - 1e-6), tR = Date.now();
+      // první pokus bere vždy největší vzor, další volí náhodně (váženě podle hodnoty v LP)
+      for (var attempt = 0; best.length > lpLow && attempt < 60 && (attempt < 2 || Date.now() - tR < 1000); attempt++) {
+        var cand = lpRound(attempt);
+        if (score(cand) < score(best)) best = cand;
+      }
+    }
+    function lpRound(attempt) {
+      var rest2 = types.map(function (t) { return t.qty; }), fixed2 = [], cur = lp;
+      for (var guard = 0; guard < 500 && cur && rest2.some(Boolean); guard++) {
+        var took = false;
+        cur.cols.forEach(function (c) {
+          for (var k = 0; k < Math.floor(c.x + 1e-9); k++) {
+            var take = c.a.map(function (n, i) { return Math.min(n, rest2[i]); });
+            if (!take.some(Boolean)) break;
+            take.forEach(function (n, i) { rest2[i] -= n; });
+            fixed2.push(take); took = true;
+          }
+        });
+        if (!took) {
+          var pick = null;
+          if (attempt === 0) pick = cur.cols.reduce(function (b, c) { return !b || c.x > b.x ? c : b; }, null);
+          else {
+            var sum = cur.cols.reduce(function (s2, c) { return s2 + c.x; }, 0), r = rnd() * sum;
+            for (var q = 0; q < cur.cols.length; q++) { r -= cur.cols[q].x; if (r <= 0) { pick = cur.cols[q]; break; } }
+            pick = pick || cur.cols[cur.cols.length - 1];
+          }
+          var take2 = pick.a.map(function (n, i) { return Math.min(n, rest2[i]); });
+          take2.forEach(function (n, i) { rest2[i] -= n; });
+          fixed2.push(take2);
+        }
+        cur = rest2.some(Boolean) ? columnGeneration(rest2) : null;
+      }
+      if (rest2.some(Boolean)) fixed2 = fixed2.concat(ffd(true, rest2));
+      return fixed2;
+    }
     if (lp) {
       lower = Math.max(lower, Math.ceil(lp.value - 1e-6));
       if (best.length > lower) {
@@ -922,11 +962,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     }
 
     // revidovaný simplex nad vzory řezu; nový vzor hledá omezený batoh podle duálních cen
-    function columnGeneration() {
+    function columnGeneration(dem) {
       var m = types.length, g = cap;
       function gcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
       types.forEach(function (t) { g = gcd(g, t.w); });
-      var C = Math.floor(cap / g), W = types.map(function (t) { return t.w / g; }), d = types.map(function (t) { return t.qty; });
+      var C = Math.floor(cap / g), W = types.map(function (t) { return t.w / g; }), d = dem.slice();
       var cols = [], basis = [], Binv = [], xB = [];
       for (var i = 0; i < m; i++) {
         var k = Math.max(1, Math.min(d[i], Math.floor(C / W[i])));
@@ -1365,6 +1405,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   }
 
   /* ---------- Flow ---------- */
+  var lastSolve = {};
   function calc() {
     errorEl.hidden = true;
     var stock = STOCK;
@@ -1384,7 +1425,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     if (!order.length) { showEmpty(); return fail("Přidej alespoň jednu délku kusu."); }
     var demand = order.map(function (l) { return { len: l, qty: agg[l] }; });
     if (demand.reduce(function (s, d) { return s + d.qty; }, 0) > 5000) return fail("Najednou lze spočítat nejvýše 5000 kusů.");
-    render(stock, kerf, demand, solve(stock, kerf, demand));
+    // stejné zadání (např. jen změna ceny) se znovu nepočítá
+    var key = JSON.stringify([stock, kerf, demand]);
+    if (key !== lastSolve.key) lastSolve = { key: key, res: solve(stock, kerf, demand) };
+    render(stock, kerf, demand, lastSolve.res);
     return true;
   }
   // na úzkém displeji je výsledek pod zadáním, proto se k němu po výpočtu posune stránka
