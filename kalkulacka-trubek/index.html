@@ -994,6 +994,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       calcT.append(el("div", "calc-h", "Množství"));
       var aluM = document.getElementById("matAlu").checked;
       crow(null, "Materiál", "", aluM ? "Hliník" : "Ocel");
+      calcT.lastChild.querySelector(".v").id = "calcMat"; // přepnutí materiálu ho přepíše bez nového výpočtu
       crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
       crow(null, "Počet řezů", "", String(totalCuts));
       calcT.append(el("div", "calc-h money-h", "Cena"));
@@ -1414,6 +1415,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var wallText = wall.toLocaleString("cs-CZ", { minimumFractionDigits: 2 });
     document.getElementById("note").textContent = matDesc();
     document.getElementById("specMat").textContent = alu ? "Hliník" : "Ocel";
+    var cm = document.getElementById("calcMat");
+    if (cm) cm.textContent = alu ? "Hliník" : "Ocel";
     document.getElementById("specWall").textContent = wallText + "\u00a0mm";
     // odkaz na stránku zvolené trubky na movitech.cz
     document.getElementById("specMatLink").setAttribute("href", MATERIAL_URL[alu ? "alu" : "steel"]);
