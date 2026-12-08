@@ -989,7 +989,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var aluM = document.getElementById("matAlu").checked;
       crow(null, "Materiál", "", aluM ? "Hliník" : "Ocel");
       crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
-      crow(null, "Požadované kusy", "", totalPieces + "\u00a0ks");
       crow(null, "Počet řezů", "", String(totalCuts));
       calcT.append(el("div", "calc-h money-h", "Cena"));
       crow(null, "Řezy", totalCuts + " × " + kc(price), kc(totalCuts * price));
