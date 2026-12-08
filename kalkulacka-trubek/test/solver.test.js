@@ -103,3 +103,34 @@ test("výsledek se tvrdí jako ověřený jen tehdy, když sedí s dolní mezí 
     if (res.proven) assert.equal(res.bars.length, bruteForce(d), "ověřeno, ale není optimální: " + JSON.stringify(d));
   }
 });
+
+test("zadání s 11 délkami a 136 kusy vyjde na 35 trubek a je ověřené", () => {
+  const res = solve(STOCK, KERF, demand([3740, 10], [3100, 5], [2880, 5], [2465, 12], [2100, 21], [1450, 15],
+    [1100, 5], [870, 5], [860, 23], [550, 15], [300, 20]));
+  assert.equal(res.bars.length, 35);
+  assert.equal(res.proven, true);
+});
+
+test("velká zadání: každý kus je nařezaný právě jednou, nic se nevejde přes délku trubky, výpočet je rychlý", () => {
+  const rnd = rng(4242);
+  for (let n = 0; n < 15; n++) {
+    const types = 10 + Math.floor(rnd() * 30), d = [], seen = new Set();
+    for (let i = 0; i < types; i++) {
+      const len = n % 3 ? 10 * Math.floor(rnd() * 595 + 5) : Math.round(rnd() * 59000 + 500) / 10;
+      if (seen.has(len)) continue;
+      seen.add(len);
+      d.push({ len, qty: 1 + Math.floor(rnd() * 200) });
+    }
+    const t = Date.now();
+    const res = solve(STOCK, KERF, d);
+    assert.ok(Date.now() - t < 5000, "výpočet trval příliš dlouho: " + JSON.stringify(d));
+    const count = {};
+    res.bars.forEach((b) => {
+      const used = b.pieces.reduce((s, l) => s + l, 0) + KERF * (b.pieces.length - 1);
+      assert.ok(used <= STOCK + 1e-6, "trubka je přeplněná: " + JSON.stringify(b.pieces));
+      b.pieces.forEach((l) => { count[l] = (count[l] || 0) + 1; });
+    });
+    d.forEach((x) => assert.equal(count[x.len], x.qty, "nesedí počet kusů " + x.len));
+    assert.ok(res.bars.length >= res.lower);
+  }
+});
