@@ -310,6 +310,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   .toprow { margin-bottom: 14px; }
   .pat, .overview { margin-bottom: 10px; }
   #form, .out-actions, .empty button { display: none !important; }
+  /* interní verze tiskne jen výsledek, bez záhlaví s nadpisem a obrázkem trubky */
+  [data-firma] .masthead { display: none !important; }
+  [data-firma] .workspace { margin-top: 0; }
   .pat, .toprow, .overview { break-inside: avoid; }
   /* tisk zadání: jen levý panel bez nadpisu, výkresu a ovládacích prvků */
   body.printing-form .masthead, body.printing-form .right { display: none !important; }
