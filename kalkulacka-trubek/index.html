@@ -186,10 +186,12 @@ button.primary:hover { background: var(--signal-hover); color: var(--ink); }
 .toprow:not(.has-answer) { grid-template-columns: minmax(0, 1fr); }
 /* interní verze: bez tabulky parametrů trubky, souhrn zabírá rozumnou šířku */
 [data-firma] .toprow .spec { display: none; }
-[data-firma] .toprow { grid-template-columns: minmax(0, 560px); }
+[data-firma] .toprow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.overview.in-top { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 16px 20px; }
+.overview.in-top .calc-h { margin-bottom: 10px; }
 [data-firma] .toprow:not(.has-answer) { display: none; }
 #answer:empty { display: none; }
-@media (max-width: 640px) { .toprow { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+@media (max-width: 640px) { .toprow, [data-firma] .toprow { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 .answer { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 16px 20px 0; display: grid; gap: 2px; grid-template-rows: auto 1fr auto; }
 .answer .label { font-size: 14px; font-weight: 400; color: var(--ink-soft); line-height: 1.4; }
 .answer .big { font: 700 clamp(44px, 5vw, 60px)/1 var(--display); color: var(--teal); letter-spacing: -.02em; padding: 6px 0 10px; align-self: center; }
@@ -780,6 +782,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     // odpověď: žlutý blok s počtem trubek a počet kusů mezi parametry vpravo
     var answer = document.getElementById("answer");
     answer.innerHTML = "";
+    Array.prototype.forEach.call(document.querySelectorAll("#toprow .overview"), function (o) { o.remove(); });
     var price = cutPrice();
     var pprice = pipePrice();
     // ve firemní verzi je počet trubek jen další řádek přehledu, ve stejné velikosti jako ostatní
@@ -895,9 +898,16 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 
     // přehled délek
     var tp = el("section", "overview");
-    var th2 = el("h2", null, "Přehled délek ");
-    th2.append(el("span", "h2-note", "(seřazeno od největší po nejmenší)"));
-    tp.append(th2);
+    // firemní verze: přehled délek stojí nahoře vedle souhrnu (místo tabulky parametrů)
+    var topOverview = price !== null;
+    if (topOverview) {
+      tp.classList.add("in-top");
+      tp.append(el("div", "calc-h", "Přehled délek"));
+    } else {
+      var th2 = el("h2", null, "Přehled délek ");
+      th2.append(el("span", "h2-note", "(seřazeno od největší po nejmenší)"));
+      tp.append(th2);
+    }
     var tw = el("div", "tablewrap");
     var table = el("table");
     table.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"c-len\">Délka</th><th class=\"n\">Celková délka</th></tr></thead>";
@@ -924,7 +934,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     table.append(tf);
     tw.append(table);
     tp.append(tw);
-    resultsEl.append(tp);
+    if (topOverview) document.getElementById("toprow").append(tp);
+    else resultsEl.append(tp);
 
     // stručné hlášení pro čtečky obrazovky
     document.getElementById("status").textContent = "Výpočet je hotový: potřebujete " + bars.length + " " + (bars.length === 1 ? "trubku" : bars.length < 5 ? "trubky" : "trubek") + ", " + totalCuts + " " + cutsWord(totalCuts) + " celkem.";
@@ -1306,6 +1317,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     resultsEl.innerHTML = "";
     document.getElementById("status").textContent = "";
     document.getElementById("answer").innerHTML = "";
+    Array.prototype.forEach.call(document.querySelectorAll("#toprow .overview"), function (o) { o.remove(); });
     document.getElementById("toprow").classList.remove("has-answer");
     var box = el("div", "empty");
     var hd = el("div", "hd");
