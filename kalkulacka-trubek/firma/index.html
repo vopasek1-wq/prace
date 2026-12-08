@@ -284,6 +284,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 
 .out-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .out-actions button { min-height: 44px; }
+.out-actions button.excel { background: #217346; border-color: #217346; color: #fff; }
+.out-actions button.excel:hover { background: #185c37; border-color: #185c37; color: #fff; }
 .out-actions button.primary { width: auto; min-height: 44px; font-size: 14px; padding: 0 24px; }
 
 /* Prázdný stav ukazuje, jak bude výsledek vypadat */
@@ -1082,7 +1084,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     btn("Kopírovat plán", null, function (b) { copyText(planLines().join("\n"), b); });
     if (!embedded) {
       btn("Kopírovat odkaz", null, function (b) { copyText(shareUrl(), b); });
-      btn("Stáhnout Excel", null, function () {
+      btn("Stáhnout Excel", "excel", function () {
         var url = URL.createObjectURL(new Blob([buildXlsx(sheetRows(), [26, 14, 20, 16])],
           { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
         var a = document.createElement("a");
