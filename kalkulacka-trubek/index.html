@@ -322,6 +322,12 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   body.printing-form #form { display: block !important; max-width: 420px; border: 0; background: none; padding: 0; }
   body.printing-form #form button, body.printing-form #form .actions, body.printing-form #form .bulk,
   body.printing-form #form .error, body.printing-form #form .print-form, body.printing-form .prow.blank { display: none !important; }
+  /* řezací plán: jen přehled délek a jednotlivé trubky, bez záhlaví, zadání a souhrnu */
+  body.printing-plan .masthead, body.printing-plan #form, body.printing-plan .answer, body.printing-plan .spec { display: none !important; }
+  body.printing-plan .workspace { margin-top: 0; }
+  body.printing-plan .toprow { display: block; margin: 0; }
+  body.printing-plan .results { display: flex; flex-direction: column; }
+  body.printing-plan .results .overview { order: -1; }
 }
 .print-form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); }
 .print-form button { width: 100%; min-height: 44px; }
@@ -1209,6 +1215,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
           { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), "docx");
       });
       btn("Vytisknout", null, function () { window.print(); });
+      btn("Řezací plán", null, function () {
+        document.body.classList.add("printing-plan");
+        window.addEventListener("afterprint", function () { document.body.classList.remove("printing-plan"); }, { once: true });
+        window.print();
+      });
     }
     resultsEl.append(out);
   }
