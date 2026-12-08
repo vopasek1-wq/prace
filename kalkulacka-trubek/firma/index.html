@@ -79,7 +79,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
-  gap: 32px;
+  gap: 20px;
   align-items: start;
   margin-top: 28px;
 }
@@ -96,7 +96,9 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .price-item { display: grid; gap: 8px; min-width: 0; }
 .price-field[hidden] { display: none; }
 .calc { margin-bottom: 8px; }
-.answer.firm { grid-template-rows: 1fr; padding-top: 0; }
+.answer.firm { grid-template-rows: 1fr auto; padding-top: 0; }
+.answer .copy-sum { padding: 12px 0 16px; }
+.answer .copy-sum button { min-height: 44px; padding: 0 24px; }
 .answer.firm .pieces { border-top: 0; padding-top: 14px; align-content: start; }
 .calc-row { display: flex; align-items: baseline; gap: 12px; padding: 3px 0; }
 .calc .k { font-weight: 600; color: var(--ink); white-space: nowrap; }
@@ -183,7 +185,7 @@ button.primary:hover { background: var(--signal-hover); color: var(--ink); }
 .h2-note { font: 400 13px var(--display); color: var(--ink-soft); letter-spacing: 0; }
 
 /* Nahoře vpravo: počet trubek a tabulka parametrů */
-.toprow { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.toprow { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
 .toprow:not(.has-answer) { grid-template-columns: minmax(0, 1fr); }
 /* interní verze: bez tabulky parametrů trubky, souhrn zabírá rozumnou šířku */
 [data-firma] .toprow .spec { display: none; }
@@ -313,7 +315,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   .right, .results, .plan { display: block; }
   .toprow { margin-bottom: 14px; }
   .pat, .overview { margin-bottom: 10px; }
-  #form, .out-actions, .empty button { display: none !important; }
+  #form, .out-actions, .empty button, .copy-sum { display: none !important; }
   /* interní verze tiskne jen výsledek, bez záhlaví s nadpisem a obrázkem trubky */
   [data-firma] .masthead { display: none !important; }
   [data-firma] .workspace { margin-top: 0; }
@@ -1147,6 +1149,22 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     }
     pieces.append(el("small", "proof", res.proven ? "Nejmenší možný počet trubek (ověřeno)" : "Optimum se nepodařilo ověřit"));
     answer.append(pieces);
+    if (price !== null) {
+      // kopírování souhrnu (množství a cena) jako text, čte se až při kliknutí, aby sedělo i po přepnutí materiálu
+      var copyWrap = el("div", "copy-sum"), copyB = el("button", null, "Kopírovat");
+      copyB.type = "button";
+      copyB.addEventListener("click", function () {
+        var lines = [];
+        Array.prototype.forEach.call(calcT.children, function (n) {
+          if (n.classList.contains("calc-h")) { if (lines.length) lines.push(""); lines.push(n.textContent); return; }
+          var k = n.querySelector(".k").textContent, f = n.querySelector(".f").textContent, v = n.querySelector(".v").textContent;
+          lines.push(k + ": " + (f ? f + " = " : "") + v);
+        });
+        copyText(lines.join("\n").replace(/\u00a0/g, " "), copyB);
+      });
+      copyWrap.append(copyB);
+      answer.append(copyWrap);
+    }
     document.getElementById("toprow").classList.add("has-answer");
 
     // plán řezání
