@@ -189,6 +189,7 @@ button.primary {
   border: 0; font-size: 16px; font-weight: 700;
 }
 button.primary:hover { background: var(--signal-hover); color: var(--ink); }
+button.primary.busy { cursor: progress; background: var(--signal-hover); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .error { margin: 0; padding: 10px 12px; border-left: 3px solid var(--danger); background: #fbeceb; color: var(--ink); font-weight: 700; font-size: 14px; }
 
@@ -1439,7 +1440,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 
   /* ---------- Flow ---------- */
   var lastSolve = {};
-  function calc() {
+  function calc(after) {
     errorEl.hidden = true;
     var stock = STOCK;
     var kerf = KERF;
@@ -1460,9 +1461,55 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     if (demand.reduce(function (s, d) { return s + d.qty; }, 0) > 5000) return fail("Najednou lze spočítat nejvýše 5000 kusů.");
     // stejné zadání (např. jen změna ceny) se znovu nepočítá
     var key = JSON.stringify([stock, kerf, demand]);
-    if (key !== lastSolve.key) lastSolve = { key: key, res: solve(stock, kerf, demand) };
-    render(stock, kerf, demand, lastSolve.res);
+    if (key === lastSolve.key) { render(stock, kerf, demand, lastSolve.res); if (after) after(); return true; }
+    solveAsync(stock, kerf, demand, function (res) {
+      lastSolve = { key: key, res: res };
+      render(stock, kerf, demand, res);
+      if (after) after();
+    });
     return true;
+  }
+
+  // Výpočet běží v samostatném vlákně (Web Worker), aby stránka při velkém
+  // zadání nezamrzla. Když worker nejde vytvořit, počítá se přímo.
+  var worker = null, workerOk = true, job = 0, busyTimer = 0;
+  var calcBtn = document.querySelector("#form button[type=submit]");
+  function setBusy(on) {
+    clearTimeout(busyTimer);
+    if (!on) { calcBtn.textContent = "Vypočítat"; calcBtn.classList.remove("busy"); resultsEl.removeAttribute("aria-busy"); return; }
+    // krátký výpočet nic neukazuje, aby tlačítko neblikalo
+    busyTimer = setTimeout(function () {
+      calcBtn.textContent = "Počítám…"; calcBtn.classList.add("busy"); resultsEl.setAttribute("aria-busy", "true");
+      document.getElementById("status").textContent = "Počítám…";
+    }, 150);
+  }
+  function solveAsync(stock, kerf, demand, done) {
+    var id = ++job;
+    if (worker) { worker.terminate(); worker = null; } // rozpracovaný starší výpočet už není potřeba
+    if (workerOk) {
+      try {
+        var src = "var solve = " + solve.toString() + ";\nonmessage = function (e) { postMessage(solve(e.data[0], e.data[1], e.data[2])); };";
+        var url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+        worker = new Worker(url);
+        URL.revokeObjectURL(url);
+      } catch (e) { workerOk = false; worker = null; }
+    }
+    if (!worker) { done(solve(stock, kerf, demand)); return; }
+    var w = worker;
+    setBusy(true);
+    w.onmessage = function (e) {
+      w.terminate(); if (worker === w) worker = null;
+      if (id !== job) return;
+      setBusy(false); done(e.data);
+    };
+    w.onerror = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      w.terminate(); if (worker === w) worker = null;
+      workerOk = false;
+      if (id !== job) return;
+      setBusy(false); done(solve(stock, kerf, demand));
+    };
+    w.postMessage([stock, kerf, demand]);
   }
   // na úzkém displeji je výsledek pod zadáním, proto se k němu po výpočtu posune stránka
   function revealResults() {
@@ -1489,7 +1536,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     return true;
   }
   window.addEventListener("hashchange", function () {
-    if (applyHash()) { save(); updateSubtitle(); if (calc() === true) revealResults(); }
+    if (applyHash()) { save(); updateSubtitle(); calc(revealResults); }
   });
 
   // přepnutí jednotky: hodnoty v polích se převedou, výsledek se přepočítá
@@ -1582,7 +1629,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 
   document.getElementById("form").addEventListener("submit", function (e) {
     e.preventDefault(); save();
-    if (calc() === true) revealResults();
+    calc(revealResults);
   });
   function matDesc() {
     var druh = document.getElementById("matAlu").checked ? "Hliníkové" : "Ocelové lešenářské";
@@ -1633,7 +1680,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     });
     if (!list.length) { errorEl.textContent = "V textu jsem nenašel žádnou dvojici délka + počet."; errorEl.hidden = false; return; }
     setRows(list); save();
-    if (calc() === true) revealResults();
+    calc(revealResults);
   });
 
   // Popisky prořezu, které by se překrývaly (u krátkých kusů), skryjeme
@@ -1680,6 +1727,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 
   // prázdný stav: náznak pruhu trubky a tlačítko s ukázkovým zadáním
   function showEmpty() {
+    job++; if (worker) { worker.terminate(); worker = null; } setBusy(false); // rozpracovaný výpočet se zahodí
     resultsEl.innerHTML = "";
     document.getElementById("status").textContent = "";
     document.getElementById("answer").innerHTML = "";
@@ -1702,7 +1750,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     demo.type = "button";
     demo.addEventListener("click", function () {
       setRows(EXAMPLE); save();
-      if (calc() === true) revealResults();
+      calc(revealResults);
     });
     box.append(demo);
     resultsEl.append(box);
