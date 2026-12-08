@@ -476,6 +476,79 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   function toInput(mm) { return mm === "" || mm == null || !isFinite(mm) ? "" : (cm() ? Math.round(mm) / 10 : mm); }
   function fromInput(v) { return cm() ? Math.round(v * 100) / 10 : v; } // na desetiny milimetru
 
+  // ---- soubor Excel (.xlsx) bez knihoven: pár XML souborů zabalených do ZIPu bez komprese ----
+  // CSV se v Excelu rozpadá podle místního nastavení oddělovače; .xlsx se otevře všude stejně.
+  var CRC_TABLE = (function () {
+    var t = [], c;
+    for (var n = 0; n < 256; n++) { c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zipStore(files) {
+    var enc = new TextEncoder(), parts = [], central = [], off = 0;
+    function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    files.forEach(function (f) {
+      var name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+      var common = [].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+      var local = new Uint8Array([].concat(u32(0x04034b50), common));
+      parts.push(local, name, data);
+      central.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), common, u16(0), u16(0), u16(0), u32(0), u32(off))), name);
+      off += local.length + name.length + data.length;
+    });
+    var cdSize = central.reduce(function (s, p) { return s + p.length; }, 0);
+    var end = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cdSize), u32(off), u16(0)));
+    return new Blob(parts.concat(central, [end]));
+  }
+  function xmlEsc(v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // rows: [{ style: null | "title" | "section" | "head" | "total", cells: [...] }], widths: šířky sloupců ve znacích
+  function buildXlsx(rows, widths) {
+    var STYLE = { title: 1, section: 2, head: 3, total: 4 };
+    var sheet = rows.map(function (r, i) {
+      var s = STYLE[r.style] || 0;
+      var cells = r.cells.map(function (v, j) {
+        var ref = String.fromCharCode(65 + j) + (i + 1), st = s ? ' s="' + s + '"' : "";
+        if (typeof v === "number" && isFinite(v)) return '<c r="' + ref + '"' + st + "><v>" + v + "</v></c>";
+        return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + "</t></is></c>";
+      }).join("");
+      return '<row r="' + (i + 1) + '">' + cells + "</row>";
+    }).join("");
+    var cols = widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join("");
+    var NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    var RNS = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    var head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    return zipStore([
+      { name: "[Content_Types].xml", data: head + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+      { name: "_rels/.rels", data: head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: "xl/workbook.xml", data: head + "<workbook " + NS + " " + RNS + '><sheets><sheet name="Plán řezání" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+      { name: "xl/_rels/workbook.xml.rels", data: head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: "xl/styles.xml", data: head + "<styleSheet " + NS + ">" +
+        '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font>' +
+        '<font><b/><sz val="11"/><color rgb="FF167A92"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF1"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+        '<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>' +
+        '<border><left/><right/><top/><bottom style="thin"><color rgb="FFC9D1D6"/></bottom><diagonal/></border>' +
+        '<border><left/><right/><top style="thin"><color rgb="FF5E6E78"/></top><bottom/><diagonal/></border></borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+        '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+        '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>' +
+        '<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>' +
+        '<xf numFmtId="0" fontId="3" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1"/></cellXfs>' +
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' },
+      { name: "xl/worksheets/sheet1.xml", data: head + "<worksheet " + NS + "><cols>" + cols + "</cols><sheetData>" + sheet + "</sheetData></worksheet>" }
+    ]);
+  }
+
   function fmt(n) {
     var r = Math.round(n * 10) / 10;
     return r.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
@@ -965,51 +1038,50 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       });
       return lines;
     }
-    // CSV pro Excel: oddíly s nadpisy, čísla bez mezer (aby se s nimi dalo počítat), desetinná čárka
-    function csvText() {
-      function cell(v) { v = String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-      function num(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
-      function len(mm) { return lenNum(mm).replace(/\s/g, ""); }
+    // řádky tabulky pro Excel: styl řádku (title / section / head / total) a buňky (číslo zůstane číslem)
+    function sheetRows() {
+      function L(mm) { return Math.round((cm() ? mm / 10 : mm) * 100) / 100; }
       var alu = document.getElementById("matAlu").checked;
       var d = new Date();
-      var rows = [];
-      rows.push(["ŘEZÁNÍ TRUBEK – PLÁN ŘEZÁNÍ"]);
-      rows.push(["Datum", d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear()]);
-      rows.push(["Materiál", (alu ? "Hliník" : "Ocel") + ", Ø 48,3 × " + (alu ? "4,00" : "4,05") + " mm"]);
-      rows.push(["Délka trubky (" + unit + ")", len(stock)]);
-      rows.push(["Prořez (" + unit + ")", len(kerf)]);
-      rows.push([]);
-      rows.push(["SOUHRN"]);
-      rows.push(["Trubky k nařezání (ks)", bars.length]);
-      rows.push(["Požadované kusy (ks)", totalPieces]);
-      rows.push(["Počet řezů", totalCuts]);
-      rows.push(["Celkový zbytek (" + unit + ")", len(totalRest)]);
-      rows.push([]);
-      rows.push(["PLÁN ŘEZÁNÍ"]);
-      rows.push(["Trubky", "Počet trubek", "Nářezy z jedné trubky", "Řezů na trubku", "Řezů celkem", "Odřezek (" + unit + ")"]);
+      var R = [];
+      function row(style, cells) { R.push({ style: style, cells: cells || [] }); }
+      row("title", ["Řezání trubek – plán řezání"]);
+      row(null, ["Datum", d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear()]);
+      row(null, ["Materiál", (alu ? "Hliník" : "Ocel") + ", Ø 48,3 × " + (alu ? "4,00" : "4,05") + " mm"]);
+      row(null, ["Délka trubky (" + unit + ")", L(stock)]);
+      row(null, ["Prořez (" + unit + ")", L(kerf)]);
+      row();
+      row("section", ["Souhrn"]);
+      row(null, ["Trubky k nařezání (ks)", bars.length]);
+      row(null, ["Požadované kusy (ks)", totalPieces]);
+      row(null, ["Počet řezů", totalCuts]);
+      row(null, ["Celkový zbytek (" + unit + ")", L(totalRest)]);
+      row();
+      row("section", ["Plán řezání"]);
+      row("head", ["Trubky", "Počet trubek", "Nářezy z jedné trubky", "Řezů na trubku", "Řezů celkem", "Odřezek (" + unit + ")"]);
       var f = 1;
       groups.forEach(function (g) {
         var t2 = f + g.count - 1;
-        rows.push([g.count === 1 ? String(f) : f + "–" + t2, g.count, piecesText(g.pieces).replace(/\u00a0/g, " "), cutsOf(g), cutsOf(g) * g.count, len(g.rest)]);
+        row(null, [g.count === 1 ? String(f) : f + "–" + t2, g.count, piecesText(g.pieces).replace(/\u00a0/g, " "), cutsOf(g), cutsOf(g) * g.count, L(g.rest)]);
         f = t2 + 1;
       });
-      rows.push(["Celkem", bars.length, "", "", totalCuts, len(totalRest)]);
-      rows.push([]);
-      rows.push(["PŘEHLED DÉLEK"]);
-      rows.push(["Délka (" + unit + ")", "Počet kusů", "Celková délka (" + unit + ")"]);
+      row("total", ["Celkem", bars.length, "", "", totalCuts, L(totalRest)]);
+      row();
+      row("section", ["Přehled délek"]);
+      row("head", ["Délka (" + unit + ")", "Počet kusů", "Celková délka (" + unit + ")"]);
       demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (x) {
-        rows.push([len(x.len), x.qty, len(x.len * x.qty)]);
+        row(null, [L(x.len), x.qty, L(x.len * x.qty)]);
       });
-      rows.push(["Celkem", totalPieces, len(totalLen)]);
+      row("total", ["Celkem", totalPieces, L(totalLen)]);
       if (price !== null) {
-        rows.push([]);
-        rows.push(["CENA"]);
-        rows.push(["Položka", "Množství", "Cena za kus (Kč)", "Částka (Kč)"]);
-        rows.push(["Řezy", totalCuts, num(price), num(totalCuts * price)]);
-        if (pprice !== null) rows.push(["Trubky", bars.length, num(pprice), num(bars.length * pprice)]);
-        rows.push(["Celkem", "", "", num(totalCuts * price + (pprice !== null ? bars.length * pprice : 0))]);
+        row();
+        row("section", ["Cena"]);
+        row("head", ["Položka", "Množství", "Cena za kus (Kč)", "Částka (Kč)"]);
+        row(null, ["Řezy", totalCuts, price, totalCuts * price]);
+        if (pprice !== null) row(null, ["Trubky", bars.length, pprice, bars.length * pprice]);
+        row("total", ["Celkem", "", "", totalCuts * price + (pprice !== null ? bars.length * pprice : 0)]);
       }
-      return "\ufeff" + rows.map(function (r) { return r.map(cell).join(";"); }).join("\r\n");
+      return R;
     }
 
     // tlačítka: kopírování funguje všude, ostatní jen mimo náhled na claude.ai (tam tisk, stahování ani e-mail nejdou)
@@ -1025,11 +1097,12 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     btn("Kopírovat plán", null, function (b) { copyText(planLines().join("\n"), b); });
     if (!embedded) {
       btn("Kopírovat odkaz", null, function (b) { copyText(shareUrl(), b); });
-      btn("Stáhnout CSV", null, function () {
-        var url = URL.createObjectURL(new Blob([csvText()], { type: "text/csv;charset=utf-8" }));
+      btn("Stáhnout Excel", null, function () {
+        var url = URL.createObjectURL(new Blob([buildXlsx(sheetRows(), [26, 14, 34, 16, 14, 16])],
+          { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
         var a = document.createElement("a");
         var dt = new Date();
-        a.href = url; a.download = "rezani-trubek-" + dt.getFullYear() + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + ("0" + dt.getDate()).slice(-2) + ".csv";
+        a.href = url; a.download = "rezani-trubek-" + dt.getFullYear() + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + ("0" + dt.getDate()).slice(-2) + ".xlsx";
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       });
