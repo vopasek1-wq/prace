@@ -1083,12 +1083,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       function row(style, cells) { R.push({ style: style, cells: cells || [] }); }
       row("title", ["Řezání trubek"]);
       row();
-      row("section", ["Množství"]);
-      row("body", ["Trubky k nařezání", ks(bars.length)]);
-      row("body", ["Požadované kusy", ks(totalPieces)]);
-      row("body", ["Počet řezů", totalCuts]);
-      if (price !== null) {
-        row();
+      // interní verze: počty jsou už v Ceně a v Přehledu délek, takže samostatné Množství odpadá
+      if (price === null) {
+        row("section", ["Množství"]);
+        row("body", ["Trubky k nařezání", ks(bars.length)]);
+        row("body", ["Požadované kusy", ks(totalPieces)]);
+        row("body", ["Počet řezů", totalCuts]);
+      } else {
         row("section", ["Cena"]);
         row("head", ["Položka", R0("Množství"), R0("Cena za kus"), R0("Částka")]);
         row("body", ["Řezy", totalCuts, K(price), K(totalCuts * price)]);
