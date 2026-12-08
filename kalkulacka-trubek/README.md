@@ -18,6 +18,8 @@ v prohlížeči, nic se neinstaluje a funguje i bez internetu (písmo Open Sans 
 * Tlačítko **Vytisknout zadání** na konci levého panelu vytiskne jen zadání (materiál, jednotky a vyplněné
   délky) bez nadpisu, výkresu a výsledků. Tlačítko **Vytisknout** u výsledků tiskne plán řezání.
 * Pole **Materiál** odkazuje na stránku produktu na movitech.cz.
+* CSV (pro Excel, oddělovač středník) má oddíly Souhrn, Plán řezání, Přehled délek a v interní verzi Cena;
+  čísla jsou bez mezer, aby se s nimi dalo počítat. Soubor má v názvu datum.
 * Zadání se pamatuje v prohlížeči. Výsledek jde zkopírovat, poslat e-mailem, stáhnout jako CSV, vytisknout nebo sdílet
   odkazem se zadáním (`#ocel-3740x10-2465x12`, desetinná tečka je `p`). Tisk, CSV, odkaz a e-mail jsou jen ve
   stránce otevřené samostatně, ne ve vloženém náhledu.
