@@ -14,7 +14,7 @@ v prohlížeči, nic se neinstaluje a funguje i bez internetu (písmo Open Sans 
   zbytku ho nemá). V kopii plánu je i rozpis na jednotlivé trubky.
 * Přepínač **Jednotky délky** (mm / cm): délky se zadávají i zobrazují ve zvolené jednotce, už zadané hodnoty se
   převedou. Počítá se vždy v milimetrech, odkaz pro sdílení je také v milimetrech. Volba se pamatuje v prohlížeči.
-* Štítek „Nejmenší možný počet trubek (ověřeno)“ se ukáže, když řešič dokázal, že méně trubek být nemůže.
+* Štítek „Nejmenší možný počet trubek (ověřeno)“ se ukáže, když řešič dokázal, že méně trubek být nemůže. Když to hned nejde, výsledek se ukáže a na pozadí se až 30 s dál hledá řešení s méně trubkami („Ověřuji…“); nepodaří-li se to, zůstane „Optimum se nepodařilo ověřit“ (v interní verzi zeleně / červeně).
 * Tlačítko **Vytisknout zadání** na konci levého panelu vytiskne jen zadání (materiál, jednotky a vyplněné
   délky) bez nadpisu, výkresu a výsledků. Tlačítko **Vytisknout** u výsledků tiskne souhrn a přehled délek bez plánu jednotlivých trubek (ten tiskne **Řezací plán**).
 * Pole **Materiál** odkazuje na stránku produktu na movitech.cz.
@@ -60,7 +60,7 @@ nepočítá se); obě se dají přepsat a pamatují se v prohlížeči, cena tru
 plánu a v souborech PDF a Word.
 Každý uložený výpočet dostane **číslo nabídky** (rok-pořadí, např. 2026-0012; počítadlo je v prohlížeči). Číslo je v historii (dá se podle něj hledat) a v PDF/Wordu s datem. Stejné zadání si číslo ponechá.
 
-Pole **Zákazník** (první v levém panelu) a **Historie výpočtů** (okno otevře tlačítko Historie s počtem záznamů): po každém kliknutí na Vypočítat se uloží
+Pole **Zákazník** (první v levém panelu) a **Historie** (okno otevře tlačítko Historie s počtem záznamů): po každém kliknutí na Vypočítat se uloží
 záznam (datum, materiál, kusy, trubky, cena, zákazník), drží se posledních 100 a stejné zadání se jen aktualizuje a posune
 nahoru. Historie je jen v tomto prohlížeči (localStorage), jde v ní hledat podle zákazníka, záznam se jedním kliknutím
 otevře a přepočítá, jednotlivé záznamy i celá historie jdou smazat. Netiskne se.
