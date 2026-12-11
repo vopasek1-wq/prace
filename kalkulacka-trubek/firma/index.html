@@ -1419,8 +1419,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     if (restList.length) {
       restList.sort(function (a, b) { return b - a; });
       var oc = el("section", "offcuts");
-      var oh = el("h2", null, "Odřezky ");
-      oh.append(el("span", "h2-note", "(zbytky trubek po nařezání)"));
+      var oh = el("h2", null, "Zbytky trubek po nařezání");
       oc.append(oh);
       var otw = el("div", "tablewrap"), ot = el("table");
       ot.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"n\">Délka odřezku</th></tr></thead>";
