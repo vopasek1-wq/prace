@@ -497,6 +497,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   var STOCK = 6000; // délka trubky v mm, pevně daná
   var OUTER_D = 48.3; // vnější průměr trubky v mm
   var WALL_STEEL = 4.05, WALL_ALU = 4.0; // tloušťka stěny v mm
+  // hmotnost na metr: hliník 9,024 kg na 6 m trubku (prodejci uvádějí 8,4–9 kg),
+  // ocel 48,3 × 4,05 mm spočítaná z průřezu při 7 850 kg/m³ (26,52 kg na 6 m)
+  var KG_PER_M = { steel: 4.42, alu: 1.504 };
   var MATERIAL_URL = { steel: "https://www.movitech.cz/ocelova-lesenarska-trubka-o-48-3-mm-tloustka-steny-4-05-mm", alu: "https://www.movitech.cz/lesenarska-trubka-hlinikova-o-48-3-mm-delka-6m" };
   var EXAMPLE = [[3740, 10], [2465, 12], [860, 23]]; // [délka, počet]
 
@@ -1283,7 +1286,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     }
     var tw = el("div", "tablewrap");
     var table = el("table");
-    table.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"c-len\">Délka</th><th class=\"n\">Celková délka</th></tr></thead>";
+    // interní verze: navíc hmotnost kusů podle zvoleného materiálu
+    var kgm = KG_PER_M[document.getElementById("matAlu").checked ? "alu" : "steel"];
+    function kg(mm) { return (mm / 1000 * kgm).toLocaleString("cs-CZ", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "\u00a0kg"; }
+    table.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"c-len\">Délka</th><th class=\"n\">Celková délka</th>" +
+      (FIRMA ? "<th class=\"n\">Hmotnost</th>" : "") + "</tr></thead>";
     var tb = el("tbody");
     demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (d) {
       var tr = el("tr");
@@ -1292,17 +1299,19 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       sw.style.background = colors[d.len];
       td.append(sw, document.createTextNode(lenTxt(d.len)));
       tr.append(el("td", "mono c-qty", d.qty + " ks"), td, el("td", "n mono", lenTxt(d.len * d.qty)));
+      if (FIRMA) tr.append(el("td", "n mono", kg(d.len * d.qty)));
       tb.append(tr);
     });
     table.append(tb);
     var tf = el("tfoot");
     var ltr = el("tr", "sum-label");
     var ltd = el("td", null, "Celkový počet požadovaných trubek");
-    ltd.colSpan = 3;
+    ltd.colSpan = FIRMA ? 4 : 3;
     ltr.append(ltd);
     tf.append(ltr);
     var ftr = el("tr");
     ftr.append(el("td", "mono c-qty", totalPieces + " ks"), el("td"), el("td", "n mono", lenTxt(totalLen)));
+    if (FIRMA) ftr.append(el("td", "n mono", kg(totalLen)));
     tf.append(ftr);
     table.append(tf);
     tw.append(table);
@@ -1671,7 +1680,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     document.getElementById("cross").setAttribute("aria-label", "Trubka Ø " + fmt(OUTER_D) + " mm se stěnou " + wallText + " mm, délka " + fmt(STOCK) + " mm: bokorys a průřez");
   }
   ["matSteel", "matAlu"].forEach(function (id) {
-    document.getElementById(id).addEventListener("change", function () { updateSubtitle(); save(); });
+    document.getElementById(id).addEventListener("change", function () {
+      updateSubtitle(); save();
+      // hmotnost v přehledu délek závisí na materiálu; výsledek je v mezipaměti, takže se jen překreslí
+      if (FIRMA && document.getElementById("toprow").classList.contains("has-answer")) calc();
+    });
   });
   document.getElementById("addRow").addEventListener("click", function () { addRow().querySelector(".qty").focus(); });
   document.getElementById("clear").addEventListener("click", function () {
