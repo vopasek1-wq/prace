@@ -1355,17 +1355,17 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       oh.append(el("span", "h2-note", "(zbytky trubek po nařezání)"));
       oc.append(oh);
       var otw = el("div", "tablewrap"), ot = el("table");
-      ot.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th>Délka odřezku</th><th class=\"n\">Celkem</th></tr></thead>";
-      var otb = el("tbody"), restCount = 0, restSum = 0;
+      ot.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th>Délka odřezku</th></tr></thead>";
+      var otb = el("tbody"), restCount = 0;
       restList.forEach(function (r) {
         var tr = el("tr");
-        tr.append(el("td", "mono c-qty", restMap[r] + " ks"), el("td", "mono", lenTxt(r)), el("td", "n mono", lenTxt(r * restMap[r])));
+        tr.append(el("td", "mono c-qty", restMap[r] + " ks"), el("td", "mono", lenTxt(r)));
         otb.append(tr);
-        restCount += restMap[r]; restSum += r * restMap[r];
+        restCount += restMap[r];
       });
       ot.append(otb);
       var otf = el("tfoot"), otr = el("tr");
-      otr.append(el("td", "mono c-qty", restCount + " ks"), el("td"), el("td", "n mono", lenTxt(Math.round(restSum * 10) / 10)));
+      otr.append(el("td", "mono c-qty", restCount + " ks"), el("td"));
       otf.append(otr); ot.append(otf);
       otw.append(ot); oc.append(otw);
       resultsEl.append(oc);
