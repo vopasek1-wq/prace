@@ -431,6 +431,30 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] .bulk { gap: 6px; padding-top: 12px; }
 [data-firma] .bulk textarea { min-height: 64px; padding: 6px 10px; }
 [data-firma] .history { padding-top: 12px; }
+[data-firma] .overview .lenv { display: inline-block; min-width: 6.2em; text-align: right; }
+/* interní verze: kompaktnější karty plánu řezání */
+[data-firma] .pat { padding: 8px 16px 6px 12px; }
+[data-firma] .plan { gap: 8px; }
+[data-firma] .pat-head { --badge: 30px; margin-bottom: 4px; }
+[data-firma] .lead .val { font-size: 14px; padding: 0 6px; margin-right: 10px; }
+[data-firma] .sep { height: 16px; margin-right: 10px; }
+[data-firma] .cut { font-size: 15px; line-height: 1.3; margin-bottom: 0; }
+[data-firma] .kpi.right .lab { font-size: 11px; }
+[data-firma] .kpi.right .val { font-size: 14px; line-height: 1.15; }
+[data-firma] .tube { margin-top: 6px; }
+[data-firma] .bar { height: 22px; }
+[data-firma] .seg { font-size: 11px; }
+[data-firma] .ruler { height: 15px; }
+[data-firma] .tick i { top: 7px; font-size: 10px; }
+/* výrazný pruh „Historie výpočtů“ s počtem v odznaku */
+[data-firma] .history summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 16px; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-strong); border-left: 3px solid var(--signal); border-radius: 2px; }
+[data-firma] .history summary:hover { border-color: var(--signal); color: var(--teal); }
+[data-firma] .history summary { list-style: none; }
+[data-firma] .history summary::-webkit-details-marker { display: none; }
+[data-firma] .history summary::before { content: ""; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--teal); transition: transform .15s ease; }
+[data-firma] .history[open] summary::before { transform: rotate(90deg); }
+[data-firma] .history #histCount { margin-left: auto; padding: 1px 8px; font-size: 13px; font-weight: 700; color: #fff; background: var(--teal); border-radius: 10px; }
+[data-firma] .history #histCount:empty { display: none; }
 </style>
 </head>
 <body>
@@ -1396,7 +1420,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var sw = el("span", "sw");
       sw.style.background = colors[d.len];
       td.append(sw, document.createTextNode(lenTxt(d.len)));
-      if (FIRMA) { td.className = "n mono"; tr.append(el("td", "mono", d.qty + " ks"), td); }
+      if (FIRMA) {
+        // délka v pevně široké buňce zarovnané vpravo, takže barevné proužky jsou pod sebou
+        td.className = "n mono";
+        td.textContent = "";
+        td.append(sw, el("span", "lenv", lenTxt(d.len)));
+        tr.append(el("td", "mono", d.qty + " ks"), td);
+      }
       else tr.append(el("td", "mono c-qty", d.qty + " ks"), td, el("td", "n mono", lenTxt(d.len * d.qty)));
       tb.append(tr);
     });
@@ -1835,7 +1865,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   function historyRender() {
     var h = histRead(), list = document.getElementById("histList"), q = document.getElementById("histSearch").value.trim().toLowerCase();
     list.innerHTML = "";
-    document.getElementById("histCount").textContent = h.length ? "(" + h.length + ")" : "";
+    document.getElementById("histCount").textContent = h.length ? String(h.length) : "";
     document.getElementById("histEmpty").hidden = h.length > 0;
     document.getElementById("histClear").hidden = !h.length;
     document.getElementById("histSearch").hidden = !h.length;
@@ -1845,7 +1875,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var when = d.getDate() + ". " + (d.getMonth() + 1) + ". " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
       info.append(el("span", "h-note", e.note || when));
       info.append(el("span", "h-meta", (e.no ? "č. " + e.no + " · " : "") + (e.note ? when + " · " : "") + (e.alu ? "Hliník" : "Ocel") + " · " + e.pieces + "\u00a0ks · " +
-        e.bars + "\u00a0trubek" + (e.total !== null && e.total !== undefined ? " · " + kc(e.total) : "")));
+        e.bars + "\u00a0" + (e.bars === 1 ? "trubka" : e.bars > 1 && e.bars < 5 ? "trubky" : "trubek") + (e.total !== null && e.total !== undefined ? " · " + kc(e.total) : "")));
       var open = el("button", null, "Otevřít"), del = el("button", "h-del", "×");
       open.type = del.type = "button";
       del.setAttribute("aria-label", "Smazat záznam " + (e.note || when));
