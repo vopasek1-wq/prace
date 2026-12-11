@@ -487,6 +487,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   .hist-dlg .hist-list button.h-del { width: 32px; }
 }
 .hist-dlg .history summary { display: none !important; }
+.hist-dlg .dlg-head { gap: 12px; }
+.hist-dlg .dlg-head h2 { white-space: nowrap; }
+.hist-dlg .dlg-head #histSearch { flex: 1; min-width: 0; width: auto; margin: 0; }
+@media (max-width: 599px) { .hist-dlg .dlg-head { flex-wrap: wrap; row-gap: 8px; } .hist-dlg .dlg-head #histSearch { order: 3; flex-basis: 100%; } }
 /* interní verze: čtyři tlačítka pod řádky v mřížce 2 × 2 */
 [data-firma] #form .pieces + .actions { display: grid; grid-template-columns: 1fr 1fr; }
 [data-firma] #clear { color: var(--danger); }
@@ -2164,6 +2168,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var hist = document.getElementById("history");
     hist.open = true;
     histDlg.append(hist);
+    // vyhledávání na řádek s nadpisem, mezi nadpis a křížek
+    var hs = document.getElementById("histSearch");
+    histDlg.querySelector(".dlg-head button").before(hs);
     var histB = el("button", null, "Historie ");
     histB.type = "button";
     histB.id = "histOpen";
