@@ -16,7 +16,7 @@ v prohlížeči, nic se neinstaluje a funguje i bez internetu (písmo Open Sans 
   převedou. Počítá se vždy v milimetrech, odkaz pro sdílení je také v milimetrech. Volba se pamatuje v prohlížeči.
 * Štítek „Nejmenší možný počet trubek (ověřeno)“ se ukáže, když řešič dokázal, že méně trubek být nemůže.
 * Tlačítko **Vytisknout zadání** na konci levého panelu vytiskne jen zadání (materiál, jednotky a vyplněné
-  délky) bez nadpisu, výkresu a výsledků. Tlačítko **Vytisknout** u výsledků tiskne plán řezání.
+  délky) bez nadpisu, výkresu a výsledků. Tlačítko **Vytisknout** u výsledků tiskne souhrn a přehled délek bez plánu jednotlivých trubek (ten tiskne **Řezací plán**).
 * Pole **Materiál** odkazuje na stránku produktu na movitech.cz.
 * **Stáhnout PDF** a **Stáhnout Word** uloží soubor `.pdf` nebo `.docx` (vytváří se přímo v prohlížeči, bez knihoven)
   se stejným vzhledem: oddíly Množství (v interní verzi místo něj Cena) a Přehled délek, ohraničené tabulky a zvýrazněné
