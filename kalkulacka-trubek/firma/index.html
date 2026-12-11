@@ -95,6 +95,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .price-field { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .price-item { display: grid; gap: 8px; min-width: 0; }
 .price-field[hidden] { display: none; }
+.kpi.right.waste .val, .offcuts tr.waste td { color: var(--ink-soft); }
 .calc { margin-bottom: 8px; }
 .answer.firm { grid-template-rows: 1fr auto; padding-top: 0; }
 .answer .copy-sum { padding: 12px 0 16px; display: flex; justify-content: flex-end; }
@@ -457,6 +458,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
             <label class="label" for="pipePrice">Cena za 1 ks trubky</label>
             <span class="unit" data-u="Kč"><input type="number" id="pipePrice" min="0" step="1" placeholder="cena" inputmode="decimal"></span>
           </div>
+          <div class="price-item">
+            <label class="label" for="minOffcut">Min. použitelný odřezek</label>
+            <span class="unit" data-u="mm"><input type="number" id="minOffcut" min="0" step="10" value="500" inputmode="numeric"></span>
+          </div>
         </div>
         <div class="note-field" id="noteField" hidden>
           <label class="label" for="calcNote">Poznámka <span class="h2-note">(např. zákazník, ukládá se do historie)</span></label>
@@ -538,6 +543,14 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var v = parseFloat(document.getElementById("pipePrice").value);
     return isFinite(v) && v > 0 ? v : null;
   }
+  // odřezky kratší než tato délka (mm) jsou odpad; prázdné nebo 0 = nerozlišuje se
+  var MIN_OFFCUT_KEY = "rezaci-min-odrezek-v1";
+  function minOffcut() {
+    if (!FIRMA) return 0;
+    var v = parseFloat(document.getElementById("minOffcut").value);
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+  function isWaste(rest) { var m = minOffcut(); return m > 0 && rest > 0 && rest < m; }
   function kc(n) { return n.toLocaleString("cs-CZ", { maximumFractionDigits: 2 }) + "\u00a0Kč"; }
   var KERF = 3; // prořez pilou v mm, pevně daný
   var STOCK = 6000; // délka trubky v mm, pevně daná
@@ -1254,6 +1267,17 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       calcT.lastChild.querySelector(".v").id = "calcMat"; // přepnutí materiálu ho přepíše bez nového výpočtu
       crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
       crow(null, "Počet řezů", "", String(totalCuts));
+      var minO = minOffcut();
+      if (minO > 0) {
+        var useN = 0, useL = 0, wasteN = 0, wasteL = 0;
+        bars.forEach(function (b) {
+          if (!(b.rest > 0)) return;
+          if (b.rest < minO) { wasteN++; wasteL += b.rest; } else { useN++; useL += b.rest; }
+        });
+        var mTxt = function (mm) { return (mm / 1000).toLocaleString("cs-CZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "\u00a0m"; };
+        crow(null, "Použitelné odřezky", "od " + lenTxt(minO), useN + "\u00a0ks · " + mTxt(useL));
+        crow(null, "Odpad", "kratší odřezky", wasteN + "\u00a0ks · " + mTxt(wasteL));
+      }
       calcT.append(el("div", "calc-h money-h", "Cena"));
       crow(null, "Řezání", totalCuts + " × " + kc(price), kc(totalCuts * price));
       if (pprice !== null) {
@@ -1304,7 +1328,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       });
       count.append(lead);
       var rest = el("div", "kpi right");
-      rest.append(el("span", "lab", "Odřezek"), el("b", "val", lenTxt(g.rest)));
+      rest.append(el("span", "lab", isWaste(g.rest) ? "Odpad" : "Odřezek"), el("b", "val", lenTxt(g.rest)));
+      if (isWaste(g.rest)) rest.classList.add("waste");
       head.append(rest, count);
       body.append(head);
 
@@ -1340,8 +1365,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       if (g.rest > 0) {
         var r = el("span", "seg rest-seg");
         r.style.flex = g.rest + " 1 0";
-        r.title = "odřezek " + lenTxt(g.rest);
-        r.append(segLabel("odřezek"));
+        r.title = (isWaste(g.rest) ? "odpad " : "odřezek ") + lenTxt(g.rest);
+        r.append(segLabel(isWaste(g.rest) ? "odpad" : "odřezek"));
         bar.append(r);
       }
       tube.append(labels, bar, makeRuler(stock));
@@ -1413,20 +1438,23 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       restList.sort(function (a, b) { return b - a; });
       var oc = el("section", "offcuts");
       var oh = el("h2", null, "Odřezky ");
-      oh.append(el("span", "h2-note", "(zbytky trubek po nařezání)"));
+      var minR = minOffcut();
+      oh.append(el("span", "h2-note", minR > 0 ? "(zbytky trubek po nařezání, použitelné od " + lenTxt(minR) + ")" : "(zbytky trubek po nařezání)"));
       oc.append(oh);
       var otw = el("div", "tablewrap"), ot = el("table");
-      ot.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"n\">Délka odřezku</th></tr></thead>";
+      ot.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"n\">Délka odřezku</th>" + (minR > 0 ? "<th>Použití</th>" : "") + "</tr></thead>";
       var otb = el("tbody"), restCount = 0;
       restList.forEach(function (r) {
         var tr = el("tr");
         tr.append(el("td", "mono c-qty", restMap[r] + " ks"), el("td", "n mono", lenTxt(r)));
+        if (minR > 0) { tr.append(el("td", null, r < minR ? "odpad" : "použitelný")); if (r < minR) tr.classList.add("waste"); }
         otb.append(tr);
         restCount += restMap[r];
       });
       ot.append(otb);
       var otf = el("tfoot"), otr = el("tr");
       otr.append(el("td", "mono c-qty", restCount + " ks"), el("td"));
+      if (minR > 0) otr.append(el("td"));
       otf.append(otr); ot.append(otf);
       otw.append(ot); oc.append(otw);
       resultsEl.append(oc);
@@ -1734,7 +1762,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     mvIn.append(brand, sub);
     mvBar.append(mvIn);
     document.body.insertBefore(mvBar, document.body.firstChild);
-    [[priceIn, PRICE_KEY], [document.getElementById("pipePrice"), PIPE_PRICE_KEY]].forEach(function (pair) {
+    [[priceIn, PRICE_KEY], [document.getElementById("pipePrice"), PIPE_PRICE_KEY], [document.getElementById("minOffcut"), MIN_OFFCUT_KEY]].forEach(function (pair) {
       var inp = pair[0], key = pair[1];
       try {
         var v = localStorage.getItem(key);
