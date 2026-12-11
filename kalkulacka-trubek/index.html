@@ -364,6 +364,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   body.printing-plan .results { display: flex; flex-direction: column; }
   body.printing-plan .results .overview { order: -1; }
   /* odřezky: samostatný tisk jen se seznamem odřezků */
+  /* tlačítko Vytisknout: souhrn bez plánu jednotlivých trubek */
+  body.printing-summary .plan { display: none !important; }
   body.printing-offcuts .masthead, body.printing-offcuts #form, body.printing-offcuts .toprow,
   body.printing-offcuts .results > :not(.offcuts) { display: none !important; }
   body.printing-offcuts .workspace { margin-top: 0; }
@@ -389,7 +391,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] .print-form { display: none; }
 /* interní verze: kompaktnější levý sloupec */
 [data-firma] .panel { padding: 16px; gap: 12px; }
-[data-firma] .panel h2 { font-size: 20px; }
+[data-firma] #form > h2 { display: none; } /* interní verze bez nadpisu „Co potřebujete nařezat“ */
 [data-firma] .fields { grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 [data-firma] .fields > .price-field, [data-firma] .fields > .note-field { grid-column: 1 / -1; }
 [data-firma] .seg-choice legend { margin-bottom: 6px; }
@@ -1522,7 +1524,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         download(new Blob([buildDocx(sheetRows(), [24, 14, 16, 16], FIRMA)],
           { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), "docx");
       });
-      btn(FIRMA ? "Vytisknout (cena)" : "Vytisknout", null, function () { window.print(); });
+      btn(FIRMA ? "Vytisknout (cena)" : "Vytisknout", null, function () {
+        document.body.classList.add("printing-summary");
+        window.addEventListener("afterprint", function () { document.body.classList.remove("printing-summary"); }, { once: true });
+        window.print();
+      });
       btn("Řezací plán", "plan-btn", function () {
         document.body.classList.add("printing-plan");
         window.addEventListener("afterprint", function () { document.body.classList.remove("printing-plan"); }, { once: true });
