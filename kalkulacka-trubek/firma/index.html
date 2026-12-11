@@ -207,6 +207,8 @@ button.primary.busy { cursor: progress; background: var(--signal-hover); }
 [data-firma] .toprow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .overview.in-top { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 16px 20px; }
 .overview.in-top .calc-h { margin-bottom: 10px; }
+.offcuts { display: none; }
+.offcuts h2 { font-size: 20px; margin-bottom: 10px; }
 /* interní verze: v přehledu délek bez sloupce Celková délka */
 [data-firma] .overview thead th:nth-child(3), [data-firma] .overview tbody td:nth-child(3), [data-firma] .overview tfoot tr:not(.sum-label) td:nth-child(3) { display: none; }
 [data-firma] .toprow:not(.has-answer) { display: none; }
@@ -356,6 +358,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   body.printing-plan .toprow { display: block; margin: 0; }
   body.printing-plan .results { display: flex; flex-direction: column; }
   body.printing-plan .results .overview { order: -1; }
+  body.printing-plan .offcuts { display: block !important; margin-top: 10px; break-inside: avoid; }
 }
 .print-form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); }
 .print-form button { width: 100%; min-height: 44px; }
@@ -1337,6 +1340,36 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     tp.append(tw);
     if (topOverview) document.getElementById("toprow").append(tp);
     else resultsEl.append(tp);
+
+    // seznam odřezků: tiskne se jen v řezacím plánu
+    var restMap = {}, restList = [];
+    bars.forEach(function (b) {
+      if (!(b.rest > 0)) return;
+      if (!(b.rest in restMap)) { restMap[b.rest] = 0; restList.push(b.rest); }
+      restMap[b.rest]++;
+    });
+    if (restList.length) {
+      restList.sort(function (a, b) { return b - a; });
+      var oc = el("section", "offcuts");
+      var oh = el("h2", null, "Odřezky ");
+      oh.append(el("span", "h2-note", "(zbytky trubek po nařezání)"));
+      oc.append(oh);
+      var otw = el("div", "tablewrap"), ot = el("table");
+      ot.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th>Délka odřezku</th><th class=\"n\">Celkem</th></tr></thead>";
+      var otb = el("tbody"), restCount = 0, restSum = 0;
+      restList.forEach(function (r) {
+        var tr = el("tr");
+        tr.append(el("td", "mono c-qty", restMap[r] + " ks"), el("td", "mono", lenTxt(r)), el("td", "n mono", lenTxt(r * restMap[r])));
+        otb.append(tr);
+        restCount += restMap[r]; restSum += r * restMap[r];
+      });
+      ot.append(otb);
+      var otf = el("tfoot"), otr = el("tr");
+      otr.append(el("td", "mono c-qty", restCount + " ks"), el("td"), el("td", "n mono", lenTxt(Math.round(restSum * 10) / 10)));
+      otf.append(otr); ot.append(otf);
+      otw.append(ot); oc.append(otw);
+      resultsEl.append(oc);
+    }
 
     // stručné hlášení pro čtečky obrazovky
     document.getElementById("status").textContent = "Výpočet je hotový: potřebujete " + bars.length + " " + (bars.length === 1 ? "trubku" : bars.length < 5 ? "trubky" : "trubek") + ", " + totalCuts + " " + cutsWord(totalCuts) + " celkem.";
