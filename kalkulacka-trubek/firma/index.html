@@ -432,6 +432,17 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] .bulk { gap: 6px; padding-top: 12px; }
 [data-firma] .bulk textarea { min-height: 64px; padding: 6px 10px; }
 [data-firma] .history { padding-top: 12px; }
+/* okno Vložit seznam */
+.bulk-dlg { width: min(520px, calc(100vw - 32px)); padding: 18px 20px 20px; border: 1px solid var(--rule-strong); border-radius: 2px; background: var(--paper); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.bulk-dlg::backdrop { background: rgba(20, 26, 31, .45); }
+.bulk-dlg .dlg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.bulk-dlg h2 { font-size: 22px; }
+.bulk-dlg .bulk { padding-top: 0; border-top: 0; gap: 8px; }
+.bulk-dlg .bulk textarea { min-height: 220px; }
+.bulk-dlg .bulk > .label { font-weight: 400; }
+.bulk-dlg .actions { justify-content: flex-end; }
+.bulk-dlg .actions button.primary { width: auto; min-height: 40px; padding: 0 20px; font-size: 14px; }
+.bulk-dlg .error { margin-top: 10px; }
 [data-firma] .overview .lenv { display: inline-block; min-width: 6.2em; text-align: right; }
 /* interní verze: kompaktnější karty plánu řezání */
 [data-firma] .pat { padding: 8px 16px 6px 12px; }
@@ -2009,10 +2020,63 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       else { len = Math.max(a, b); qty = Math.min(a, b); }
       list.push([fromInput(len), Math.round(qty)]);
     });
-    if (!list.length) { errorEl.textContent = "V textu jsem nenašel žádnou dvojici délka + počet."; errorEl.hidden = false; return; }
+    var dlgErr = document.getElementById("bulkDlgErr");
+    if (!list.length) {
+      var msg = "V textu jsem nenašel žádnou dvojici délka + počet.";
+      if (dlgErr && bulkDlg.open) { dlgErr.textContent = msg; dlgErr.hidden = false; return; }
+      errorEl.textContent = msg; errorEl.hidden = false; return;
+    }
+    if (dlgErr) dlgErr.hidden = true;
+    if (bulkDlg && bulkDlg.open) bulkDlg.close();
     setRows(list); save();
     calc(revealResults);
   });
+
+  // interní verze: seznam z textu se vkládá v okně otevřeném tlačítkem „Vložit seznam“
+  var bulkDlg = null;
+  if (FIRMA && window.HTMLDialogElement) {
+    bulkDlg = el("dialog", "bulk-dlg");
+    bulkDlg.id = "bulkDlg";
+    bulkDlg.setAttribute("aria-labelledby", "bulkDlgTitle");
+    var dHead = el("div", "dlg-head");
+    var dTitle = el("h2", null, "Vložit seznam");
+    dTitle.id = "bulkDlgTitle";
+    var dClose = el("button", "icon", "\u00d7");
+    dClose.type = "button";
+    dClose.setAttribute("aria-label", "Zavřít");
+    dClose.addEventListener("click", function () { bulkDlg.close(); });
+    dHead.append(dTitle, dClose);
+    var bulkBox = document.querySelector("#form .bulk");
+    var dErr = el("p", "error");
+    dErr.id = "bulkDlgErr";
+    dErr.setAttribute("role", "alert");
+    dErr.hidden = true;
+    bulkDlg.append(dHead, bulkBox, dErr);
+    // nadpis okna už říká „Vložit seznam“, u pole zůstane jen poznámka o jednotkách
+    var bl = bulkBox.querySelector("label");
+    if (bl.firstChild && bl.firstChild.nodeType === 3) bl.firstChild.textContent = "";
+    bulkBox.querySelector("textarea").addEventListener("input", function () { dErr.hidden = true; });
+    document.body.append(bulkDlg);
+    var applyB = document.getElementById("bulkApply");
+    applyB.classList.add("primary");
+    var cancelB = el("button", null, "Zrušit");
+    cancelB.type = "button";
+    cancelB.addEventListener("click", function () { bulkDlg.close(); });
+    applyB.parentNode.append(cancelB);
+    // klik mimo okno ho zavře
+    bulkDlg.addEventListener("click", function (e) { if (e.target === bulkDlg) bulkDlg.close(); });
+    var openB = el("button", null, "Vložit seznam");
+    openB.type = "button";
+    openB.id = "bulkOpen";
+    openB.addEventListener("click", function () {
+      dErr.hidden = true;
+      bulkDlg.showModal();
+      fitBulk();
+      var ta = document.getElementById("bulk");
+      ta.focus(); ta.select();
+    });
+    document.getElementById("clear").after(openB);
+  }
 
   // Nářezy se zalamují po položkách: první řádek je vedle násobku, zbytek pod ním.
   // Svislá čára se skryje, když by zůstala na konci řádku bez nářezu.
