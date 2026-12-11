@@ -376,7 +376,18 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   /* interní verze, tlačítko Vytisknout: klasické záhlaví s logem a tabulky souhrnu pod sebou */
   [data-firma] body.printing-summary .print-head { display: block; margin-bottom: 14px; }
   [data-firma] body.printing-summary .toprow { display: block; }
-  [data-firma] body.printing-summary .toprow > * { margin-bottom: 10px; break-inside: avoid; }
+  [data-firma] body.printing-summary .toprow > * { margin-bottom: 8px; break-inside: avoid; }
+  /* kompaktní tisk souhrnu: bez poznámky „Nejmenší možný počet trubek“, menší okraje a řádky */
+  [data-firma] body.printing-summary .proof { display: none; }
+  [data-firma] body.printing-summary .print-head { margin-bottom: 10px; }
+  [data-firma] body.printing-summary .answer { padding: 10px 14px 0; }
+  [data-firma] body.printing-summary .answer .pieces { margin: 0 -14px; padding: 4px 14px 10px; }
+  [data-firma] body.printing-summary .calc { margin-bottom: 0; }
+  [data-firma] body.printing-summary .calc-row { padding: 1px 0; font-size: 13px; }
+  [data-firma] body.printing-summary .calc-h { margin: 6px 0 3px; font-size: 11px; }
+  [data-firma] body.printing-summary .overview { padding: 10px 14px; }
+  [data-firma] body.printing-summary .overview .calc-h { margin: 0 0 6px; }
+  [data-firma] body.printing-summary .overview th, [data-firma] body.printing-summary .overview td { padding: 4px 10px; font-size: 13px; }
   body.printing-plan .results { display: flex; flex-direction: column; }
   body.printing-plan .results .overview { order: -1; }
   /* kompaktní řezací plán: menší karty a řádky, ať se na stránku vejde víc trubek */
