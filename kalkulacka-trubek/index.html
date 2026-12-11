@@ -385,6 +385,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   [data-firma] body.printing-summary .calc { margin-bottom: 0; }
   [data-firma] body.printing-summary .calc-row { padding: 1px 0; font-size: 13px; }
   [data-firma] body.printing-summary .calc-h { margin: 6px 0 3px; font-size: 11px; }
+  /* v tisku bez rozpisu u ceny (258 × 30 Kč), jen částky */
+  [data-firma] body.printing-summary .calc .f { visibility: hidden; }
   /* Celkem: vlastní odsazení, aby text a částka nesahaly na rámeček */
   [data-firma] body.printing-summary .calc .sum { margin-top: 8px; padding: 7px 12px; background: #eef7f9; border: 1px solid var(--rule-strong); border-left: 4px solid var(--teal); }
   [data-firma] body.printing-summary .calc .sum .k { font-size: 14px; }
@@ -1390,7 +1392,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
       crow(null, "Počet řezů", "", String(totalCuts));
       // hmotnost celých trubek: zákazník dostane i odřezky
-      crow(null, "Hmotnost", "", tubesKg(bars.length));
+      crow(null, "Hmotnost celkem", "", tubesKg(bars.length));
       calcT.append(el("div", "calc-h money-h", "Cena"));
       crow(null, "Řezání", totalCuts + " × " + kc(price), kc(totalCuts * price));
       if (pprice !== null) {
