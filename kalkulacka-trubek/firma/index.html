@@ -464,6 +464,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .dlg .dlg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .dlg h2 { font-size: 22px; }
 .hist-dlg .history { padding-top: 0; border-top: 0; }
+.dlg.oc-dlg { width: min(420px, calc(100vw - 32px)); }
+.oc-dlg .hint { margin: -4px 0 10px; }
+.oc-dlg table { width: 100%; font-size: 14px; }
+.oc-dlg th, .oc-dlg td { padding: 6px 12px; }
 /* historie: široké okno, každý záznam na jednom řádku ve sloupcích */
 .dlg.hist-dlg { width: min(900px, calc(100vw - 32px)); }
 @media (min-width: 720px) {
@@ -1507,7 +1511,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     if (topOverview) document.getElementById("toprow").append(tp);
     else resultsEl.append(tp);
 
-    // seznam odřezků: tiskne se jen v řezacím plánu
+    // seznam odřezků: na stránce skrytý, ukáže ho tlačítko Odřezky (tisk nebo okno)
     var restMap = {}, restList = [];
     bars.forEach(function (b) {
       if (!(b.rest > 0)) return;
@@ -1643,6 +1647,14 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         window.print();
       });
       if (restList.length) btn("Odřezky", null, function () {
+        // interní verze: seznam odřezků v okně (jako Vložit seznam a Historie), zákaznická ho tiskne
+        if (FIRMA && window.HTMLDialogElement) {
+          if (!ocDlg) ocDlg = makeDlg("ocDlg", "oc-dlg", "Odřezky");
+          while (ocDlg.children.length > 1) ocDlg.lastChild.remove();
+          ocDlg.append(el("p", "hint", "Zbytky trubek po nařezání"), oc.querySelector(".tablewrap").cloneNode(true));
+          ocDlg.showModal();
+          return;
+        }
         document.body.classList.add("printing-offcuts");
         window.addEventListener("afterprint", function () { document.body.classList.remove("printing-offcuts"); }, { once: true });
         window.print();
@@ -2097,7 +2109,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     document.body.append(d);
     return d;
   }
-  var bulkDlg = null, histDlg = null;
+  var bulkDlg = null, histDlg = null, ocDlg = null;
   if (FIRMA) {
     var ph = el("div", "print-head");
     ph.setAttribute("aria-hidden", "true");
