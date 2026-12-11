@@ -385,6 +385,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   [data-firma] body.printing-summary .calc { margin-bottom: 0; }
   [data-firma] body.printing-summary .calc-row { padding: 1px 0; font-size: 13px; }
   [data-firma] body.printing-summary .calc-h { margin: 6px 0 3px; font-size: 11px; }
+  /* Celkem: vlastní odsazení, aby text a částka nesahaly na rámeček */
+  [data-firma] body.printing-summary .calc .sum { margin-top: 8px; padding: 7px 12px; background: #eef7f9; border: 1px solid var(--rule-strong); border-left: 4px solid var(--teal); }
+  [data-firma] body.printing-summary .calc .sum .k { font-size: 14px; }
+  [data-firma] body.printing-summary .calc .sum .v { font-size: 18px; color: var(--teal); font-weight: 700; }
   [data-firma] body.printing-summary .overview { padding: 10px 14px; }
   [data-firma] body.printing-summary .overview .calc-h { margin: 0 0 6px; }
   [data-firma] body.printing-summary .overview th, [data-firma] body.printing-summary .overview td { padding: 4px 10px; font-size: 13px; }
