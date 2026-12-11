@@ -1906,11 +1906,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     document.getElementById("history").hidden = false;
     try { noteIn.value = localStorage.getItem(NOTE_KEY) || ""; } catch (e) { /* ignorovat */ }
     noteIn.addEventListener("input", function () {
+      // jméno zákazníka se do historie uloží až při kliknutí na Vypočítat
       try { localStorage.setItem(NOTE_KEY, noteIn.value); } catch (e) { /* ignorovat */ }
-      // poznámka se propíše i do záznamu historie s aktuálním zadáním
-      var k = histKey(document.getElementById("matAlu").checked, currentRows()), h = histRead(), hit = false;
-      h.forEach(function (x) { if (histKey(x.alu, x.rows) === k) { x.note = noteIn.value.trim(); hit = true; } });
-      if (hit) { histWrite(h); historyRender(); }
     });
     document.getElementById("histSearch").addEventListener("input", historyRender);
     document.getElementById("histClear").addEventListener("click", function () {
