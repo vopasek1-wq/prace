@@ -207,6 +207,8 @@ button.primary.busy { cursor: progress; background: var(--signal-hover); }
 [data-firma] .toprow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .overview.in-top { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 16px 20px; }
 .overview.in-top .calc-h { margin-bottom: 10px; }
+/* interní verze: v přehledu délek bez sloupce Celková délka */
+[data-firma] .overview thead th:nth-child(3), [data-firma] .overview tbody td:nth-child(3), [data-firma] .overview tfoot tr:not(.sum-label) td:nth-child(3) { display: none; }
 [data-firma] .toprow:not(.has-answer) { display: none; }
 #answer:empty { display: none; }
 @media (max-width: 640px) { .toprow, [data-firma] .toprow { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
