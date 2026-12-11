@@ -55,7 +55,7 @@ v *Settings → Pages* nastavit **Source: GitHub Actions**. Adresa: `https://<u�
 
 `firma/index.html` je stejná kalkulačka pro interní použití (na GitHub Pages `…/kalkulacka-trubek/firma/`).
 Navíc má na jednom řádku pole **Cena za 1 řez** (předvyplněno 30 Kč) a **Cena za 1 ks trubky** (prázdné =
-nepočítá se); obě se dají přepsat a pamatují se v prohlížeči. Ve výsledku je **Cena za řezy celkem** (počet řezů
+nepočítá se); obě se dají přepsat a pamatují se v prohlížeči, cena trubky zvlášť pro ocel a pro hliník. Ve výsledku je **Cena za řezy celkem** (počet řezů
 × cena za řez), a když je zadaná cena trubky, také **Cena za trubky celkem** a **Cena celkem**. Ceny jsou i v kopii
 plánu a v souborech PDF a Word.
 Každý uložený výpočet dostane **číslo nabídky** (rok-pořadí, např. 2026-0012; počítadlo je v prohlížeči). Číslo je v historii (dá se podle něj hledat) a v PDF/Wordu s datem. Stejné zadání si číslo ponechá.

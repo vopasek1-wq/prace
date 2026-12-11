@@ -647,6 +647,15 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     return isFinite(v) && v >= 0 ? v : 0;
   }
   var PIPE_PRICE_KEY = "rezaci-cena-trubky-v1";
+  // cena trubky se pamatuje zvlášť pro ocel a pro hliník; starý společný klíč slouží jako výchozí hodnota
+  function pipeKey() { return PIPE_PRICE_KEY + (document.getElementById("matAlu").checked ? "-hlinik" : "-ocel"); }
+  function loadPipePrice() {
+    try {
+      var v = localStorage.getItem(pipeKey());
+      if (v === null) v = localStorage.getItem(PIPE_PRICE_KEY);
+      document.getElementById("pipePrice").value = v !== null && (v === "" || isFinite(parseFloat(v))) ? v : "";
+    } catch (e) { /* úložiště nemusí být dostupné */ }
+  }
   // cena za 1 ks trubky; prázdné pole = cena trubek se nepočítá
   function pipePrice() {
     if (!FIRMA) return null;
@@ -1869,14 +1878,15 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     mvIn.append(brand, sub);
     mvBar.append(mvIn);
     document.body.insertBefore(mvBar, document.body.firstChild);
-    [[priceIn, PRICE_KEY], [document.getElementById("pipePrice"), PIPE_PRICE_KEY]].forEach(function (pair) {
+    [[priceIn, function () { return PRICE_KEY; }], [document.getElementById("pipePrice"), pipeKey]].forEach(function (pair) {
       var inp = pair[0], key = pair[1];
       try {
-        var v = localStorage.getItem(key);
+        var v = localStorage.getItem(key());
+        if (v === null && inp.id === "pipePrice") v = localStorage.getItem(PIPE_PRICE_KEY);
         if (v !== null && (v === "" || isFinite(parseFloat(v)))) inp.value = v;
       } catch (e) { /* úložiště nemusí být dostupné */ }
       inp.addEventListener("input", function () {
-        try { localStorage.setItem(key, inp.value); } catch (e) { /* ignorovat */ }
+        try { localStorage.setItem(key(), inp.value); } catch (e) { /* ignorovat */ }
         if (document.getElementById("toprow").classList.contains("has-answer")) calc();
       });
     });
@@ -1926,7 +1936,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     if (histDlg && histDlg.open) histDlg.close();
     document.getElementById(e.alu ? "matAlu" : "matSteel").checked = true;
     setRows(e.rows);
-    [["cutPrice", e.cut, PRICE_KEY], ["pipePrice", e.pipe, PIPE_PRICE_KEY]].forEach(function (x) {
+    [["cutPrice", e.cut, PRICE_KEY], ["pipePrice", e.pipe, pipeKey()]].forEach(function (x) {
       if (x[1] == null) return;
       document.getElementById(x[0]).value = x[1];
       try { localStorage.setItem(x[2], x[1]); } catch (er) { /* ignorovat */ }
@@ -2062,6 +2072,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   ["matSteel", "matAlu"].forEach(function (id) {
     document.getElementById(id).addEventListener("change", function () {
       updateSubtitle(); save();
+      if (FIRMA) loadPipePrice(); // každý materiál má svou poslední cenu trubky
       // hmotnost v přehledu závisí na materiálu; výsledek je v mezipaměti, takže se jen překreslí
       if (FIRMA && document.getElementById("toprow").classList.contains("has-answer")) calc();
     });
@@ -2245,6 +2256,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   }
 
   var loaded = load();
+  if (FIRMA) loadPipePrice(); // cena trubky pro materiál obnovený z minula
   updateSubtitle();
   if (loaded && readRows().some(function (r) { return r[0] > 0 && r[1] > 0; })) calc();
   else { if (!rowsEl.children.length) setRows([[ "", "" ], [ "", "" ], [ "", "" ]]); showEmpty(); }
