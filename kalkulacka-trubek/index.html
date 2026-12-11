@@ -1364,8 +1364,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     }
     var tw = el("div", "tablewrap");
     var table = el("table");
-    // interní verze: délka vlevo, počet vpravo, součet v jednom řádku – tabulka vyplní celou šířku
-    if (FIRMA) table.innerHTML = "<thead><tr><th>Délka</th><th class=\"n\">Počet</th></tr></thead>";
+    // interní verze: počet vlevo, délka vpravo, součet v jednom řádku – tabulka vyplní celou šířku
+    if (FIRMA) table.innerHTML = "<thead><tr><th>Počet</th><th class=\"n\">Délka</th></tr></thead>";
     else table.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"c-len\">Délka</th><th class=\"n\">Celková délka</th></tr></thead>";
     var tb = el("tbody");
     demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (d) {
@@ -1374,7 +1374,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var sw = el("span", "sw");
       sw.style.background = colors[d.len];
       td.append(sw, document.createTextNode(lenTxt(d.len)));
-      if (FIRMA) tr.append(td, el("td", "n mono", d.qty + " ks"));
+      if (FIRMA) { td.className = "n mono"; tr.append(el("td", "mono", d.qty + " ks"), td); }
       else tr.append(el("td", "mono c-qty", d.qty + " ks"), td, el("td", "n mono", lenTxt(d.len * d.qty)));
       tb.append(tr);
     });
@@ -1382,7 +1382,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var tf = el("tfoot");
     if (FIRMA) {
       var str = el("tr");
-      str.append(el("td", null, "Celkem kusů"), el("td", "n mono", totalPieces + " ks"));
+      var stc = el("td", "mono");
+      stc.colSpan = 2;
+      stc.textContent = "Celkem " + totalPieces + " ks";
+      str.append(stc);
       tf.append(str);
     } else {
       var ltr = el("tr", "sum-label");
