@@ -60,9 +60,9 @@ nepočítá se); obě se dají přepsat a pamatují se v prohlížeči. Ve výsl
 plánu a v souborech PDF a Word.
 Každý uložený výpočet dostane **číslo nabídky** (rok-pořadí, např. 2026-0012; počítadlo je v prohlížeči). Číslo je v historii (dá se podle něj hledat) a v PDF/Wordu s datem. Stejné zadání si číslo ponechá.
 
-Pole **Poznámka** (např. zákazník) a **Historie výpočtů** v levém panelu: po každém kliknutí na Vypočítat se uloží
-záznam (datum, materiál, kusy, trubky, cena, poznámka), drží se posledních 10 a stejné zadání se jen aktualizuje a posune
-nahoru. Historie je jen v tomto prohlížeči (localStorage), jde v ní hledat podle poznámky, záznam se jedním kliknutím
+Pole **Zákazník** (první v levém panelu) a **Historie výpočtů**: po každém kliknutí na Vypočítat se uloží
+záznam (datum, materiál, kusy, trubky, cena, zákazník), drží se posledních 10 a stejné zadání se jen aktualizuje a posune
+nahoru. Historie je jen v tomto prohlížeči (localStorage), jde v ní hledat podle zákazníka, záznam se jedním kliknutím
 otevře a přepočítá, jednotlivé záznamy i celá historie jdou smazat. Netiskne se.
 Tlačítko „Vytisknout zadání“ v interní verzi není. Stránka má štítek „Interní verze“ a vyhledávače ji neindexují. Zákaznická verze cenu neukazuje.
 
