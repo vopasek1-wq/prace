@@ -145,7 +145,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .prow { display: grid; grid-template-columns: 6px minmax(0, 1fr) minmax(0, 1.3fr) 40px; gap: 8px; align-items: center; }
 .prow.headrow { font-size: 13px; color: var(--ink-soft); }
 .swatch { width: 6px; height: 28px; border-radius: 1px; background: var(--rule-strong); }
-input[type="number"], textarea {
+input[type="number"], input[type="text"], input[type="search"], textarea {
   width: 100%;
   font: 400 16px var(--display);
   color: var(--ink);
@@ -355,7 +355,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   body.printing-form #form h2 { margin-bottom: 14px; }
   body.printing-form #form { display: block !important; max-width: 420px; border: 0; background: none; padding: 0; }
   body.printing-form #form button, body.printing-form #form .actions, body.printing-form #form .bulk,
-  body.printing-form #form .error, body.printing-form #form .print-form, body.printing-form .prow.blank { display: none !important; }
+  body.printing-form #form .error, body.printing-form #form .print-form, body.printing-form .prow.blank,
+  body.printing-form #form .history, body.printing-form #form .note-field { display: none !important; }
   /* řezací plán: jen přehled délek a jednotlivé trubky, bez záhlaví, zadání a souhrnu */
   body.printing-plan .masthead, body.printing-plan #form, body.printing-plan .answer, body.printing-plan .spec { display: none !important; }
   body.printing-plan .workspace { margin-top: 0; }
@@ -365,6 +366,20 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   body.printing-plan .offcuts { display: block !important; margin-top: 10px; break-inside: avoid; }
 }
 .print-form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); }
+/* interní verze: poznámka a historie výpočtů */
+.note-field { display: grid; gap: 8px; }
+.note-field[hidden], .history[hidden] { display: none; }
+.note-field input { width: 100%; }
+.history { padding-top: 16px; border-top: 1px solid var(--rule-strong); }
+.history summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.history[open] summary { margin-bottom: 10px; }
+.history #histSearch { width: 100%; margin-bottom: 8px; }
+.hist-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.hist-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; padding: 8px 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: 2px; }
+.hist-list .h-note { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-list .h-meta { display: block; font-size: 13px; color: var(--ink-soft); }
+.hist-list button { min-height: 36px; padding: 0 10px; }
+.hist-list button.h-del { width: 36px; padding: 0; }
 .print-form button { width: 100%; min-height: 44px; }
 /* interní verze tlačítko „Vytisknout zadání“ nemá */
 [data-firma] .print-form { display: none; }
@@ -436,6 +451,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
             <span class="unit" data-u="Kč"><input type="number" id="pipePrice" min="0" step="1" placeholder="cena" inputmode="decimal"></span>
           </div>
         </div>
+        <div class="note-field" id="noteField" hidden>
+          <label class="label" for="calcNote">Poznámka <span class="h2-note">(např. zákazník, ukládá se do historie)</span></label>
+          <input type="text" id="calcNote" maxlength="80" autocomplete="off" placeholder="Zákazník, zakázka…">
+        </div>
       </div>
 
       <div class="pieces">
@@ -462,6 +481,14 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       <div class="print-form">
         <button type="button" id="printForm">Vytisknout zadání</button>
       </div>
+
+      <details class="history" id="history" hidden>
+        <summary>Historie výpočtů <span class="h2-note" id="histCount"></span></summary>
+        <input type="search" id="histSearch" placeholder="Hledat podle poznámky" aria-label="Hledat v historii podle poznámky" autocomplete="off">
+        <ol class="hist-list" id="histList"></ol>
+        <p class="hint" id="histEmpty" hidden>Zatím žádný výpočet.</p>
+        <button type="button" id="histClear">Smazat historii</button>
+      </details>
     </form>
 
     <div class="right">
@@ -1543,7 +1570,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 
   /* ---------- Flow ---------- */
   var lastSolve = {};
-  function calc(after) {
+  // record: výpočet spustil uživatel tlačítkem (ukládá se do historie), ne automatický přepočet
+  function calc(after, record) {
     errorEl.hidden = true;
     var stock = STOCK;
     var kerf = KERF;
@@ -1564,10 +1592,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     if (demand.reduce(function (s, d) { return s + d.qty; }, 0) > 5000) return fail("Najednou lze spočítat nejvýše 5000 kusů.");
     // stejné zadání (např. jen změna ceny) se znovu nepočítá
     var key = JSON.stringify([stock, kerf, demand]);
-    if (key === lastSolve.key) { render(stock, kerf, demand, lastSolve.res); if (after) after(); return true; }
+    if (key === lastSolve.key) { render(stock, kerf, demand, lastSolve.res); if (FIRMA && record) historyAdd(lastSolve.res); if (after) after(); return true; }
     solveAsync(stock, kerf, demand, function (res) {
       lastSolve = { key: key, res: res };
       render(stock, kerf, demand, res);
+      if (FIRMA && record) historyAdd(res);
       if (after) after();
     });
     return true;
@@ -1709,6 +1738,87 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     });
   }
 
+  // ---- historie výpočtů (interní verze): posledních 10 v tomto prohlížeči ----
+  var HIST_KEY = "rezaci-historie-v1", NOTE_KEY = "rezaci-poznamka-v1", HIST_MAX = 10;
+  var noteIn = document.getElementById("calcNote");
+  function histRead() { try { var h = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
+  function histWrite(h) { try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (e) { /* úložiště nemusí být dostupné */ } }
+  function histKey(alu, rows) { return (alu ? "a" : "o") + JSON.stringify(rows); }
+  function currentRows() { return readRows().filter(function (r) { return r[0] > 0 && r[1] > 0; }); }
+  function historyAdd(res) {
+    var alu = document.getElementById("matAlu").checked, rows = currentRows();
+    var cuts = res.bars.reduce(function (s, b) { return s + b.pieces.length - 1 + (b.endCut ? 1 : 0); }, 0), cp = cutPrice(), pp = pipePrice();
+    var entry = {
+      t: Date.now(), alu: alu, rows: rows, note: noteIn.value.trim(),
+      cut: document.getElementById("cutPrice").value, pipe: document.getElementById("pipePrice").value,
+      pieces: rows.reduce(function (s, r) { return s + r[1]; }, 0), bars: res.bars.length,
+      total: cp === null ? null : Math.round((cuts * cp + (pp === null ? 0 : res.bars.length * pp)) * 100) / 100
+    };
+    var k = histKey(alu, rows);
+    // stejné zadání se neukládá dvakrát, jen se aktualizuje a posune nahoru
+    var h = histRead().filter(function (e) { return histKey(e.alu, e.rows) !== k; });
+    h.unshift(entry);
+    histWrite(h.slice(0, HIST_MAX));
+    historyRender();
+  }
+  function historyOpen(e) {
+    document.getElementById(e.alu ? "matAlu" : "matSteel").checked = true;
+    setRows(e.rows);
+    [["cutPrice", e.cut, PRICE_KEY], ["pipePrice", e.pipe, PIPE_PRICE_KEY]].forEach(function (x) {
+      if (x[1] == null) return;
+      document.getElementById(x[0]).value = x[1];
+      try { localStorage.setItem(x[2], x[1]); } catch (er) { /* ignorovat */ }
+    });
+    noteIn.value = e.note || "";
+    try { localStorage.setItem(NOTE_KEY, noteIn.value); } catch (er) { /* ignorovat */ }
+    save(); updateSubtitle(); calc(revealResults, true);
+  }
+  function historyRender() {
+    var h = histRead(), list = document.getElementById("histList"), q = document.getElementById("histSearch").value.trim().toLowerCase();
+    list.innerHTML = "";
+    document.getElementById("histCount").textContent = h.length ? "(" + h.length + ")" : "";
+    document.getElementById("histEmpty").hidden = h.length > 0;
+    document.getElementById("histClear").hidden = !h.length;
+    document.getElementById("histSearch").hidden = !h.length;
+    h.forEach(function (e, i) {
+      if (q && (e.note || "").toLowerCase().indexOf(q) < 0) return;
+      var d = new Date(e.t), li = el("li"), info = el("div");
+      var when = d.getDate() + ". " + (d.getMonth() + 1) + ". " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+      info.append(el("span", "h-note", e.note || when));
+      info.append(el("span", "h-meta", (e.note ? when + " · " : "") + (e.alu ? "Hliník" : "Ocel") + " · " + e.pieces + "\u00a0ks · " +
+        e.bars + "\u00a0trubek" + (e.total !== null && e.total !== undefined ? " · " + kc(e.total) : "")));
+      var open = el("button", null, "Otevřít"), del = el("button", "h-del", "×");
+      open.type = del.type = "button";
+      del.setAttribute("aria-label", "Smazat záznam " + (e.note || when));
+      open.addEventListener("click", function () { historyOpen(e); });
+      del.addEventListener("click", function () {
+        var k = histKey(e.alu, e.rows);
+        histWrite(histRead().filter(function (x) { return histKey(x.alu, x.rows) !== k; }));
+        historyRender();
+      });
+      li.append(info, open, del);
+      list.append(li);
+    });
+  }
+  if (FIRMA) {
+    document.getElementById("noteField").hidden = false;
+    document.getElementById("history").hidden = false;
+    try { noteIn.value = localStorage.getItem(NOTE_KEY) || ""; } catch (e) { /* ignorovat */ }
+    noteIn.addEventListener("input", function () {
+      try { localStorage.setItem(NOTE_KEY, noteIn.value); } catch (e) { /* ignorovat */ }
+      // poznámka se propíše i do záznamu historie s aktuálním zadáním
+      var k = histKey(document.getElementById("matAlu").checked, currentRows()), h = histRead(), hit = false;
+      h.forEach(function (x) { if (histKey(x.alu, x.rows) === k) { x.note = noteIn.value.trim(); hit = true; } });
+      if (hit) { histWrite(h); historyRender(); }
+    });
+    document.getElementById("histSearch").addEventListener("input", historyRender);
+    document.getElementById("histClear").addEventListener("click", function () {
+      if (!window.confirm("Smazat celou historii výpočtů?")) return;
+      histWrite([]); historyRender();
+    });
+    historyRender();
+  }
+
   function save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
@@ -1734,7 +1844,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 
   document.getElementById("form").addEventListener("submit", function (e) {
     e.preventDefault(); save();
-    calc(revealResults);
+    calc(revealResults, true);
   });
   function matDesc() {
     var druh = document.getElementById("matAlu").checked ? "Hliníkové" : "Ocelové lešenářské";
@@ -1772,6 +1882,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   document.getElementById("addRow").addEventListener("click", function () { addRow().querySelector(".qty").focus(); });
   document.getElementById("clear").addEventListener("click", function () {
     setRows([]); showEmpty();  errorEl.hidden = true; save();
+    if (FIRMA) { noteIn.value = ""; try { localStorage.setItem(NOTE_KEY, ""); } catch (e) { /* ignorovat */ } }
   });
   document.getElementById("bulkApply").addEventListener("click", function () {
     var list = [];
