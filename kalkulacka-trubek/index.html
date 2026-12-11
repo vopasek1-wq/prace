@@ -369,6 +369,22 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   body.printing-plan .toprow { display: block; margin: 0; }
   body.printing-plan .results { display: flex; flex-direction: column; }
   body.printing-plan .results .overview { order: -1; }
+  /* kompaktní řezací plán: menší karty a řádky, ať se na stránku vejde víc trubek */
+  body.printing-plan .overview { padding: 8px 12px; margin-bottom: 6px; }
+  body.printing-plan .overview th, body.printing-plan .overview td { padding: 3px 8px; font-size: 13px; }
+  body.printing-plan .overview .calc-h { margin-bottom: 4px; }
+  body.printing-plan .pat { padding: 6px 12px 4px; margin-bottom: 6px; }
+  body.printing-plan .pat-head { --badge: 26px; margin-bottom: 3px; }
+  body.printing-plan .lead .val { font-size: 13px; padding: 0 5px; margin-right: 8px; }
+  body.printing-plan .sep { height: 14px; margin-right: 8px; }
+  body.printing-plan .cut { font-size: 13px; line-height: 1.3; margin-bottom: 0; }
+  body.printing-plan .kpi.right .lab { font-size: 10px; }
+  body.printing-plan .kpi.right .val { font-size: 13px; line-height: 1.1; }
+  body.printing-plan .tube { margin-top: 4px; }
+  body.printing-plan .bar { height: 18px; }
+  body.printing-plan .seg { font-size: 10px; }
+  body.printing-plan .ruler { height: 13px; }
+  body.printing-plan .tick i { top: 6px; font-size: 9px; }
   /* odřezky: samostatný tisk jen se seznamem odřezků */
   /* tlačítko Vytisknout: souhrn bez plánu jednotlivých trubek */
   body.printing-summary .plan { display: none !important; }
