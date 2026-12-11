@@ -628,7 +628,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var v = c && typeof c === "object" ? c.v : c;
     if (typeof v !== "number") return v == null ? "" : String(v);
     var code = c && c.f, m = code && code.match(/"([^"]*)"/);
-    var t = v.toLocaleString("cs-CZ", { maximumFractionDigits: code && code.indexOf(".0#") >= 0 ? 2 : 0 });
+    var dec = code && code.match(/\.([0#]+)/), mx = dec ? dec[1].length : 0, mn = dec ? (dec[1].match(/0/g) || []).length : 0;
+    var t = v.toLocaleString("cs-CZ", { minimumFractionDigits: mn, maximumFractionDigits: mx });
     return m ? t + " " + m[1] : t;
   }
   function buildDocx(rows, widths, brand) {
@@ -1387,11 +1388,14 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       }
       row();
       row("section", ["Přehled délek"]);
-      row("head", [R0("Počet"), R0("Délka"), R0("Celková délka")]);
+      // interní verze: navíc hmotnost kusů podle zvoleného materiálu
+      var kgM = KG_PER_M[document.getElementById("matAlu").checked ? "alu" : "steel"];
+      function KG(mm) { return { v: Math.round(mm / 1000 * kgM * 10) / 10, f: '#,##0.0 "kg"' }; }
+      row("head", [R0("Počet"), R0("Délka"), R0("Celková délka")].concat(FIRMA ? [R0("Hmotnost")] : []));
       demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (x) {
-        row("body", [ks(x.qty), L(x.len), L(x.len * x.qty)]);
+        row("body", [ks(x.qty), L(x.len), L(x.len * x.qty)].concat(FIRMA ? [KG(x.len * x.qty)] : []));
       });
-      row("total", [ks(totalPieces), "", L(totalLen)]);
+      row("total", [ks(totalPieces), "", L(totalLen)].concat(FIRMA ? [KG(totalLen)] : []));
       return R;
     }
 
