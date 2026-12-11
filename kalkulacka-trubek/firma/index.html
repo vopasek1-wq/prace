@@ -96,8 +96,6 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .price-field[hidden] { display: none; }
 .calc { margin-bottom: 8px; }
 .answer.firm { grid-template-rows: 1fr auto; padding-top: 0; }
-.answer .copy-sum { padding: 12px 0 16px; display: flex; justify-content: flex-end; }
-.answer .copy-sum button { min-height: 44px; padding: 0 24px; }
 .answer.firm .pieces { border-top: 0; padding-top: 14px; align-content: start; }
 .calc-row { display: flex; align-items: baseline; gap: 12px; padding: 3px 0; }
 .calc .k { font-weight: 600; color: var(--ink); white-space: nowrap; }
@@ -220,8 +218,6 @@ button.primary.busy { cursor: progress; background: var(--signal-hover); }
 .offcuts th, .offcuts td { padding: 3px 12px; }
 .offcuts th { font-size: 12px; }
 .offcuts .c-qty { width: 70px; }
-/* interní verze: v přehledu délek bez sloupce Celková délka */
-[data-firma] .overview thead th:nth-child(3), [data-firma] .overview tbody td:nth-child(3), [data-firma] .overview tfoot tr:not(.sum-label) td:nth-child(3) { display: none; }
 [data-firma] .toprow:not(.has-answer) { display: none; }
 #answer:empty { display: none; }
 @media (max-width: 640px) { .toprow, [data-firma] .toprow { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
@@ -273,11 +269,7 @@ button.primary.busy { cursor: progress; background: var(--signal-hover); }
 .lead .val { display: inline-grid; place-items: center; vertical-align: middle; min-width: var(--badge); height: var(--badge); padding: 0 8px; margin-right: 12px; font-size: 17px; color: var(--teal); background: var(--panel); border: 1px solid var(--rule-strong); border-radius: 2px; }
 .sep { display: inline-block; vertical-align: middle; width: 1px; height: 22px; margin-right: 12px; background: var(--rule-strong); }
 .cut { display: inline-block; vertical-align: middle; margin: 0 8px 2px 0; white-space: nowrap; font: 700 16px/1.4 var(--display); font-variant-numeric: tabular-nums; }
-.tube { margin-top: 2px; }
-.cutlabels { position: relative; height: 16px; }
-.cutlabel { position: absolute; bottom: 5px; transform: translateX(-50%); font: 400 11px/1 var(--display); color: var(--ink-soft); white-space: nowrap; }
-.cutlabel::after { content: ""; position: absolute; left: 50%; top: calc(100% + 1px); width: 1px; height: 4px; background: var(--ink-soft); }
-.cutlabel.no-label { visibility: hidden; }
+.tube { margin-top: 10px; }
 .bar { position: relative; display: flex; height: 28px; border-radius: 2px; overflow: hidden; background: var(--sheet); box-shadow: 0 0 0 1px var(--ink-soft); }
 .bar::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(255,255,255,.18) 0, rgba(255,255,255,.03) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.12) 100%); }
 .seg { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap; font: 700 12px var(--display); }
@@ -323,6 +315,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .out-actions button.plan-btn { background: var(--teal); border-color: var(--teal); color: #fff; }
 .out-actions button.plan-btn:hover { background: #105b6d; border-color: #105b6d; color: #fff; }
 .out-actions button.primary { width: auto; min-height: 44px; font-size: 14px; padding: 0 24px; }
+/* na mobilu tlačítka v mřížce po dvou přes celou šířku */
+@media (max-width: 600px) { .out-actions { display: grid; grid-template-columns: 1fr 1fr; } .out-actions button { width: 100%; padding: 0 8px; } .out-actions button:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
 /* Prázdný stav ukazuje, jak bude výsledek vypadat */
 .empty { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 24px clamp(16px, 2.4vw, 28px) 26px; display: grid; gap: 16px; }
@@ -351,7 +345,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   .right, .results, .plan { display: block; }
   .toprow { margin-bottom: 14px; }
   .pat, .overview { margin-bottom: 10px; }
-  #form, .out-actions, .empty button, .copy-sum { display: none !important; }
+  #form, .out-actions, .empty button { display: none !important; }
   /* interní verze tiskne jen výsledek, bez záhlaví s nadpisem a obrázkem trubky */
   [data-firma] .masthead { display: none !important; }
   [data-firma] .workspace { margin-top: 0; }
@@ -480,7 +474,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         <button type="button" id="printForm">Vytisknout zadání</button>
       </div>
 
-      <details class="history" id="history" hidden>
+      <details class="history" id="history" hidden open>
         <summary>Historie výpočtů <span class="h2-note" id="histCount"></span></summary>
         <input type="search" id="histSearch" placeholder="Hledat podle poznámky nebo čísla" aria-label="Hledat v historii podle poznámky nebo čísla nabídky" autocomplete="off">
         <ol class="hist-list" id="histList"></ol>
@@ -542,6 +536,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   // hmotnost na metr podle movitech.cz: hliník 8,4 kg na 6 m trubku (Scafom-rux 00959),
   // ocel 48,3 × 4,05 mm S355 žárově zinkovaná 4,4 kg/m (26,4 kg na 6 m)
   var KG_PER_M = { steel: 4.4, alu: 8.4 / 6 };
+  // hmotnost n celých trubek podle zvoleného materiálu
+  function tubesKg(n) {
+    var kgm = KG_PER_M[document.getElementById("matAlu").checked ? "alu" : "steel"];
+    return (n * STOCK / 1000 * kgm).toLocaleString("cs-CZ", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "\u00a0kg";
+  }
   // logo MOVITECH z movitech.cz (567 × 116 px): tmavé do Wordu, bílé do horního pruhu interní verze
   var LOGO_DARK = "data:image/png;base64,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";
   var LOGO_LIGHT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAjcAAAB0CAMAAABOpeN3AAAAwFBMVEVVt6Ch2dOb37deza2t3dGr3dHU295cuaOOuLgA/wBmwquLy7zA6uAkkm0wn4AA//9mzMz/AAD/AP8AAAD///+z29Jjvab///////////////9pw63///////+549n///9kvaZkvKaw2tGz29Kx2tCx2NOy29Gy29Ky29JjvKZjvKZjvKaHyrpjvKZlu6mZ0cSRzsC15NJVqqplxalkt5qazMq2//9Du4ZmzJl7xrRkwaqAgICA/4CA//+8vLy34dU6x2wVAAAAQHRSTlMkGAcNiuUQYQMBj9n/BxABBQEBAP7+/gpRkNP+sTH+bFKPjM8wE25Nrs4xcP2sFP3/DwQXCggDCAW6VQICAgUt4PoRwgAAD7NJREFUeNrtnWl727YShZ226X5X2gRAAaStXbJsJ81t2nT9///qitaGAWawkEjMlsAnPxIok+DLwTmYIXlVnNvqi6nWvnhV4O0V6DZdFrmNsF1d/nz9fa211x/wDb758Frv9v3sH3kQR83NP3f1jd4mW3yDCeh1s7vKgzhqbq52EIjJPbrBXeYmN52bryAQbyabR6T/u7J8gtx8lQcxc6PxUE5ukf63k3IXEpZyGws3D5CbSTm5s7v/utl/Dvs95EEcMze/bUxuytKeqLb7T41+G5ZHccTcPBo8tIDcI6p4/7nB12MexRFzs4U8PLXcbH4zeu/hKg1hXJbbPIoj5mYveJ+ALG6bicR9i035BvCFyufcxsLNHeTmGRBTGf+wef54B21XNlRj5uYBGuwDN5v/WarYEMY71HblNhZuftpAbo6E3NqqGHKzt+XZiI+Ym0c4/zwduXmAqvjYIDebn/MwjpYbY2Fmd0Jka6liaKjwZZ7cxsLN3k7p3JwI0UXv15vTpzs4n2UjPl5u7ghutEloe/pQ72iLoNzGxM3DxMThiMjWVMU2N9mIj5abw8qMKYvBEs5ZFZsds6EaLzePEIfdhZuz6j2rYl0Y757nsjyMY+VmC3HQEDmpl39vtA/fAG6yoRotN4dggnLz8K+z4Tq3Hew4XEPFGFPHxnK9R3pu7mDCstTb9iycS0sYT8rBGiqmeCOr60urpGjU6OBph0EIKaUQDU93+FeFRsXOksVnZfwOoGRw09FQMW40RfdVZl/mGS2hI6PBI4wtrR927QW61+2+IB9hHen2/E9ZE9+UcxTgldNeO/qlE3wC7I5Xmp06c/MaMPKc3LwH4aYEgalrZpNbJ5WEgVkAOMerwaE5NqFvq+zvWdxe73ebVchvMOdOmPuE/3Tghvil5r10rP/XhB6zuNJk8SmM1MsNoGQ/DT3CT+7Xtc5NRyPehMNgd+WO8fIOtrxsjZzdxhluJNLf+pHqxblR0rFR1bAk3NzCRPefMLo8GKq4LH+aAm42P3TiRgQPAnIKyK5N0HBL5Yofjp1G49PguHFScz7E3tzcQ24WV4CSvc9+MEA6cvN07tBF3lTBZww5WZLoGXyyGkbuBo+FfWDcMG/ETcQNKKypZ68MTu4foSreFssDN2+QrHk4N8jx8NCThSMWGGyO5DHqx2XUTquhccP9/zgRNydMDtysjXlp8gDnrf20tKr1deVuRlxdh0YRjDBMvTIZNeSVilfGHN3lIXETdO2k4easeg/cTIvi8w0UNKWhk+cgH9HNiKOjpMJUMdoz6kRp4U2GK2OETD4sbsKunTTcbEHeqV6avhtiU74rih/BunI3I47S0IQJIWxKi8fm+CMRyljhXYfDTeA/TcPNLSjkq1f7jz6nw00LyWezWuemkxGX9AH5JzT7GLtgQ0QLWhkLfDcGw02oLUjDzTm4HBINcyuvYOcd1oAb476HrnaKmKhE0IUmrzs1hUY+GayK2ZC4Cf6Xabi5gwWgCyuPaazm7NvBiGtOPYmdQv0B0VGGwBU2gixUGXNidwfCTfh/TMMNKByuZz+2n1HK+OidlpCbbRo7hZ6xxnXoTpEdbMdFmDJGzosaEDcRITcJN4e7vk8LOK0NL0hlfCo4fjbiT2aRTm87hUgLcviZPyaFLQCSctePuiwGxE1z/Wm52YI8d2vD7Qx4adzgMNeX/ToZKuFZjvNGEuXT2JdR8kocGaSMBdUL56YRWpN2elFv/JBZi2/cG8A/Gje3oOC8Pj1ZFlPG59q+OSgn7WKoZAgPrn48ZJZqS27apjidI9+TykOUMSOjEsqNJ1aJ1IU29NXRVh41AN0k3NxDblbHzpgyPgeWV5Ab64knPQ5ThKhicJDUb1Ww1oZMlHPsF1jAglNTDIcbapbSKm4uVUlJuNECy9mGU8r4JIBZu4AzKbsbKuaJof5JW3rCTWXXdhFp4v1/bPzK2MHWALhhvrz/qQKrSsXNrxvIzeLU21bG2ny0htxEGyrlW/33R1/m9BGShatx7piDHHssiuFw0+CXDpH7TcGNXjTxtLfhv556P1Im/LSAMym7GyqHd5CB/pq5EKSGAF1R3Q+j8CpjQSuxl+cGvb4kuQqVgpst5GZ96W4qY31duF3AsW1WfztlSAvpWeqlfoqu2UPBUbTHpicCWQyHGx6OTTsEKbi5BTdGnWz4c75zgpvw0wIOopf72ymw+8qfzUZndhE5Qwpsh1hwqerLcyMjsGl1XgJu7ib6jVG19oKXn01lrKnfObjtIdqIOxfFLqPeXPvx4lFDhm9QYVa8ce+wxsaLc8PCCpQu/RNw8wC4OdspWxmDoLLQlv3aGeyx/4HaM5B7yVWQ05SKniOVGwwsSjXFcLjhAXUmAVvFcPOTHlQmkBurPlTjZlbv9C/fJbNT2pi6F95lbM26A9rGd8+EcF3PL86NiAy5CbgBbEzqm8/0De7AHb/6rnxjcBNpxD25FBaUPmDRZZ6Fo6TYJXyRL52J6G7cbL+9i23f3naorSdxqIhkhkS42UJuZvBIJiXltdf1pCw7G3ERUIfnzbgwV21DXLSrmDukuO/1SsTNL5P4dufOgHRdC/FlU6+MEnTdhheFPomZxVlTyE2kEfek/GVQTY1yJhtdExVqnhwSxr6gZZGem1u6qNtZfelakvxo3NyBna2N92VquSuDjGU9KTsbKmugJYKE2amSGCAyfpoiwodNU0UvLfIhccM7TVP9uIGLezcr+NNaNYXxYrvVDVwSZH1kccWRK51buW2kkycSBI8YRz8llxYhGC/NTcQd06m4+QGu0QA7pStjK6DMb9ACi26+UVqxhdmRRHFk6FmnEI3HD5JB5lmPHh437GNzYyShnr40Nf4EMeFt+/IJz5R3slPC+oRbIy2t46wCTmmoE29c4+87Ly/Njegki3txs4W78Z3JzTEe2c8OYN9Nys6GSlhnjVnDKrwk4TXlPbihPq48J32E3BhLwh/+Y/74PfFMrf9+mJSdDRWicM1jV/bMxTAxm5KbAlfG3CcfRsjNF/C1zmvrx4+39M6tL9Zwy2WfLIOyB1baJ9Y6Pcm5USgh0ie9R8jNCrxt3lj2OxXa3IA0uVbxp2256pNlCCj/Z8gJbNLqYmJGYl6XO0JdPAdBo75U+13yl4f21vwCcoMEpPAdfh7mxp+yEshJTejD0S+QGlKLihH68AWcbazTf3zSzY25IFiYGy562CkZmCLHtuu07kfW7tkYNshHxcC4eYF1P+YOG7+fvj7exmnpnvMEF8ONQMfQlVbAC43wrFJAnoEuMbelAveDmYybjvmpVHkGofDWIOvFUyhTlhQdpoAxhNG6T5ah8aYxOamLgh8K4M1rUl/5z0kibt79chvbftkSobpTXjOmjmIJz/8UU8UYGe7tou1UEXLvgkI25Nfxk7t0sOa/yVp9LG66l/slqqOI4cYZNxb0FOaOU3GXu/IV5TQEcBy91kR0uNFGzDvpy2Jw3CCTdfWx67ZMnfI7FVSMkLLubsM5cYzMd4mjE5yMDTjMuYX3cQBqgNzw6y7LWL24cfmi97pohtKX9bDhDZJncipjSU0iAo9S7ovNs4GnFBH77UHWpbsuHpWgLt0BgBGLVg4b/rZHlkE6JhA4BALZUpH2K9x9Np5z4BEOg7wPxnHx8BT3T03pCcf4avY1bcN/722nCvLJP/R9MRUjlKxgUYsWKriGFX9u8iDvu6sU2TkFN0tS4JoxRY9FBjfrPkGVe0SpQ7QyaiMKHO6Xusq7bj08blBVRoDTpLnPd0UaakgUpGPV3YYrhyglU1OOTXElK7FBIx4Kzb1B360ahvpcgfPLBPQdkddpuCEjx3tD+QDRvExnp/Q1KuG+xPFQRVjnJvQ5JsGP+CIf6D6A55gQLw0yX7cltP3rx80rgEc9+xKfioxJbNrdTgnHICv3Jc7Q0SefmwTe6sW4DIwhDiuuhsoNCXv7uqnD3rSvMQP71/O5SXAl5hJTpla4qWdv8eWbqKymdFzDTDovcfs+CE+A2I/ac4aFNzJCsjRRqjgZN0x1aB5PcdgduW9VZe5fT26I0GGpYn0+em8EqVc9IqoIqnDAmTueoK5PLyZSOSzGhKfjpt/zRD/5cyEJqbKsEW7WDIOqn51qIk6BwE96t4fs0yyIqHAzDG5iNk/CzRzVMJ/NEG7O0ejPm3R2ijtPWeOeQVT8xRagM9S1Z0FgiNxERN0k3CxQBlYoNvi3UVlN7taayjmLcAq6piM2eAghxIIaNjfhD0xPws0fUKusUeFrKOAeNlx49IV0Da8iD1UkxCZoeXB43ISDk+b9DOva9kwLnJpTaOlhw6VnjLnrEmfkuHV7IUxwBHFmCofCTfAgpOFminjqJRFujllxIxpFZDUJK010kOFbdwFHdU2aD5Sb0EFIw83KDh6EKj7PSYYNf9/DTgnXRGaZHccZYrFTVaWiKhN4MXxuAgchDTdIucSKwuagfxaoJOpmpxpHD3v8pUsdxYlj96PMYu5lGxA3Yb+ShpuFrWDWJDfP8WjR3YY3/stYOg5EOKcaHrGOI1hPvgfKjfel88m4eW9FD0MVw++n1JJPNzulHLvJYrELdxS+wm3rl9hfhZuCNdUn4cY0VAyq4nq6MlWw8UGMDZcBy/xVxNg2Vi1byHA3/rJtHp6HHBg3fpWTiBvTUEFVXK+MFZ6l6bbmPWQxJhsa2u4o76IK85MjQu4uMmBQUUUMLH6/U3LTkuMYBcmLJNwY4WOxqg3nDePPDIIWda8mk0bD9lUdvsJOr7U9llfmrtmqagIfKdeAf+N8/Lgw94oRh+Q8bqtPQKNVFzUK8lxdws0fo+Zue+evsEqb+doIL54Os2JwjXH8etPe4jWCth8FCespBE9z+FdYdntqpzIhKGtLKA9x0Nqim3PVSdW+LHBMzGjDwJu2cZXw8A/csBltuw+LMyuHL4+yU5982E6tyC1hu3InMc/rw4uZr0duI+RmSS8Powlw2P7M4zhSbhxphaN4WdDYRBUX5/Z34mbuzCq4pzLriUq5jYYbMprUsz8KT0iKymrm9rfihjRUF69EKuOB2vDcPgE3yL1Snjs0/yI2PLePyw0BhT4HLbINz83khlAvgAlKGc/zMI6Wm7mrmPjUp842PDfIzSJA8v6IKuO2XCe3sXJTOO/OdImgbMNHzc3UdTe4KyhlOzVqbtCnCJhIoHBlOzVmblBDZSpeVBlnOzVmbuYhC8FfYyoo26kxc/PWRqK2I8mydlv13MbGjb2qhxGxyHYqN8iNpXlRo2T3ylnNcXNjT0GY4J1nG54b4GYeNAFZBRfZho+cm0XYuowVlrINHzk3xnudiUfLvr3p8SKY3P5+3JgvIqP0rvmOmJzVHGP7P1hQHjbGXunAAAAAAElFTkSuQmCC";
@@ -824,7 +823,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     return parts.map(function (p) { return { len: p.len, text: p.n + " ks " + lenTxt(p.len) }; });
   }
 
-  // stejné délky sloučí: [548, 548, 440] → "2 ks 548 mm | 1 ks 440 mm"
+  // stejné délky sloučí: [548, 548, 440] → "2 ks 548 mm + 1 ks 440 mm"
   function piecesText(pieces) {
     var parts = [];
     pieces.forEach(function (l) {
@@ -832,7 +831,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       if (last && last.len === l) last.n++;
       else parts.push({ len: l, n: 1 });
     });
-    return parts.map(function (p) { return p.n + " ks " + lenTxt(p.len); }).join(" | ");
+    return parts.map(function (p) { return p.n + " ks " + lenTxt(p.len); }).join(" + ");
   }
 
   /* ---------- Rows ---------- */
@@ -1252,6 +1251,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       calcT.lastChild.querySelector(".v").id = "calcMat"; // přepnutí materiálu ho přepíše bez nového výpočtu
       crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
       crow(null, "Počet řezů", "", String(totalCuts));
+      // hmotnost celých trubek: zákazník dostane i odřezky
+      crow(null, "Hmotnost", bars.length + " × " + lenTxt(STOCK), tubesKg(bars.length));
       calcT.append(el("div", "calc-h money-h", "Cena"));
       crow(null, "Řezání", totalCuts + " × " + kc(price), kc(totalCuts * price));
       if (pprice !== null) {
@@ -1262,22 +1263,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     }
     pieces.append(el("small", "proof", res.proven ? "Nejmenší možný počet trubek (ověřeno)" : "Optimum se nepodařilo ověřit"));
     answer.append(pieces);
-    if (price !== null) {
-      // kopírování souhrnu (množství a cena) jako text, čte se až při kliknutí, aby sedělo i po přepnutí materiálu
-      var copyWrap = el("div", "copy-sum"), copyB = el("button", null, "Kopírovat");
-      copyB.type = "button";
-      copyB.addEventListener("click", function () {
-        var lines = [];
-        Array.prototype.forEach.call(calcT.children, function (n) {
-          if (n.classList.contains("calc-h")) { if (lines.length) lines.push(""); lines.push(n.textContent); return; }
-          var k = n.querySelector(".k").textContent, f = n.querySelector(".f").textContent, v = n.querySelector(".v").textContent;
-          lines.push(k + ": " + (f ? f + " = " : "") + v);
-        });
-        copyText(lines.join("\n").replace(/\u00a0/g, " "), copyB);
-      });
-      copyWrap.append(copyB);
-      answer.append(copyWrap);
-    }
     document.getElementById("toprow").classList.add("has-answer");
 
     // plán řezání
@@ -1297,7 +1282,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       // pevné mezery: „3 ks 1 780 mm“ se nikdy nerozdělí na dva řádky
       parts.forEach(function (t, i) {
         var c = el("span", "cut");
-        c.append(document.createTextNode((t.text + (i < parts.length - 1 ? " |" : "")).replace(/ /g, "\u00a0")));
+        c.append(document.createTextNode(((i ? "+ " : "") + t.text).replace(/ /g, "\u00a0")));
         lead.append(c);
       });
       count.append(lead);
@@ -1307,21 +1292,14 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       body.append(head);
 
       var tube = el("div", "tube");
-      var labels = el("div", "cutlabels");
-      labels.setAttribute("aria-hidden", "true");
       var bar = el("div", "bar");
       bar.setAttribute("role", "img");
       bar.setAttribute("aria-label", piecesText(g.pieces) + ", " + cutsOf(g) + " " + cutsWord(cutsOf(g)) + ", odřezek " + lenTxt(g.rest));
-      var pos = 0; // mm od začátku trubky
       function cut() {
         var k = el("span", "kerf");
         k.style.flex = kerf + " 1 0";
         k.title = "prořez " + lenTxt(kerf);
         bar.append(k);
-        var lb = el("span", "cutlabel", lenTxt(kerf));
-        lb.style.left = ((pos + kerf / 2) / stock * 100) + "%";
-        labels.append(lb);
-        pos += kerf;
       }
       g.pieces.forEach(function (p, i) {
         if (i > 0 && kerf > 0) cut();
@@ -1332,7 +1310,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         s.title = lenTxt(p);
         s.append(segLabel(lenNum(p)));
         bar.append(s);
-        pos += p;
       });
       if (g.endCut && kerf > 0) cut();
       if (g.rest > 0) {
@@ -1342,7 +1319,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         r.append(segLabel("odřezek"));
         bar.append(r);
       }
-      tube.append(labels, bar, makeRuler(stock));
+      tube.append(bar, makeRuler(stock));
       body.append(tube);
       card.append(body);
       plan.append(card);
@@ -1350,7 +1327,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     });
     resultsEl.append(plan);
     layoutCuts();
-    layoutKerfLabels();
     layoutSegLabels();
 
     // přehled délek
@@ -1367,11 +1343,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     }
     var tw = el("div", "tablewrap");
     var table = el("table");
-    // interní verze: navíc hmotnost kusů podle zvoleného materiálu
-    var kgm = KG_PER_M[document.getElementById("matAlu").checked ? "alu" : "steel"];
-    function kg(mm) { return (mm / 1000 * kgm).toLocaleString("cs-CZ", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "\u00a0kg"; }
-    table.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"c-len\">Délka</th><th class=\"n\">Celková délka</th>" +
-      (FIRMA ? "<th class=\"n\">Hmotnost</th>" : "") + "</tr></thead>";
+    table.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"c-len\">Délka</th><th class=\"n\">Celková délka</th></tr></thead>";
     var tb = el("tbody");
     demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (d) {
       var tr = el("tr");
@@ -1380,19 +1352,17 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       sw.style.background = colors[d.len];
       td.append(sw, document.createTextNode(lenTxt(d.len)));
       tr.append(el("td", "mono c-qty", d.qty + " ks"), td, el("td", "n mono", lenTxt(d.len * d.qty)));
-      if (FIRMA) tr.append(el("td", "n mono", kg(d.len * d.qty)));
       tb.append(tr);
     });
     table.append(tb);
     var tf = el("tfoot");
     var ltr = el("tr", "sum-label");
-    var ltd = el("td", null, "Celkový počet požadovaných trubek");
-    ltd.colSpan = FIRMA ? 4 : 3;
+    var ltd = el("td", null, "Celkem kusů");
+    ltd.colSpan = 3;
     ltr.append(ltd);
     tf.append(ltr);
     var ftr = el("tr");
     ftr.append(el("td", "mono c-qty", totalPieces + " ks"), el("td"), el("td", "n mono", lenTxt(totalLen)));
-    if (FIRMA) ftr.append(el("td", "n mono", kg(totalLen)));
     tf.append(ftr);
     table.append(tf);
     tw.append(table);
@@ -1471,6 +1441,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var no = FIRMA ? offerNo() : null, today = new Date();
       if (no) row("text", ["Nabídka č. " + no + " ze dne " + today.getDate() + ". " + (today.getMonth() + 1) + ". " + today.getFullYear()]);
       row("text", ["Materiál: " + (document.getElementById("matAlu").checked ? "hliníková trubka Ø 48,3 mm, tloušťka stěny 4,00 mm" : "ocelová lešenářská trubka Ø 48,3 mm, tloušťka stěny 4,05 mm")]);
+      if (FIRMA) row("text", ["Hmotnost: " + bars.length + " × " + lenTxt(STOCK).replace(/\u00a0/g, " ") + " = " + tubesKg(bars.length).replace(/\u00a0/g, " ") + " (celé trubky včetně odřezků)"]);
       row();
       // interní verze: počty jsou už v Ceně a v Přehledu délek, takže samostatné Množství odpadá
       if (price === null) {
@@ -1487,16 +1458,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       }
       row();
       row("section", ["Přehled délek"]);
-      // interní verze: navíc hmotnost kusů podle zvoleného materiálu
-      var kgM = KG_PER_M[document.getElementById("matAlu").checked ? "alu" : "steel"];
-      function KG(mm) { return { v: Math.round(mm / 1000 * kgM * 10) / 10, f: '#,##0.0 "kg"' }; }
       // počet je v prvním sloupci zarovnaný doleva, jako Položka v tabulce Cena
       function ksL(n) { var c = ks(n); c.left = true; return c; }
-      row("head", ["Počet", R0("Délka"), R0("Celková délka")].concat(FIRMA ? [R0("Hmotnost")] : []));
+      row("head", ["Počet", R0("Délka"), R0("Celková délka")]);
       demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (x) {
-        row("body", [ksL(x.qty), L(x.len), L(x.len * x.qty)].concat(FIRMA ? [KG(x.len * x.qty)] : []));
+        row("body", [ksL(x.qty), L(x.len), L(x.len * x.qty)]);
       });
-      row("total", [ksL(totalPieces), "", L(totalLen)].concat(FIRMA ? [KG(totalLen)] : []));
+      row("total", [ksL(totalPieces), "", L(totalLen)]);
       return R;
     }
 
@@ -1930,7 +1898,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   ["matSteel", "matAlu"].forEach(function (id) {
     document.getElementById(id).addEventListener("change", function () {
       updateSubtitle(); save();
-      // hmotnost v přehledu délek závisí na materiálu; výsledek je v mezipaměti, takže se jen překreslí
+      // hmotnost v přehledu závisí na materiálu; výsledek je v mezipaměti, takže se jen překreslí
       if (FIRMA && document.getElementById("toprow").classList.contains("has-answer")) calc();
     });
   });
@@ -1958,19 +1926,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     calc(revealResults);
   });
 
-  // Popisky prořezu, které by se překrývaly (u krátkých kusů), skryjeme
-  function layoutKerfLabels() {
-    Array.prototype.forEach.call(document.querySelectorAll(".cutlabels"), function (box) {
-      // popisek jen tam, kde je sousední řez na obou stranách dost daleko;
-      // mezi krátkými kusy se nezobrazí žádný
-      var ls = box.querySelectorAll(".cutlabel");
-      var xs = Array.prototype.map.call(ls, function (k) { return k.offsetLeft; });
-      Array.prototype.forEach.call(ls, function (k, i) {
-        var tight = (i > 0 && xs[i] - xs[i - 1] < 52) || (i < xs.length - 1 && xs[i + 1] - xs[i] < 52);
-        k.classList.toggle("no-label", tight);
-      });
-    });
-  }
   // Nářezy se zalamují po položkách: první řádek je vedle násobku, zbytek pod ním.
   // Svislá čára se skryje, když by zůstala na konci řádku bez nářezu.
   function layoutCuts() {
@@ -1996,9 +1951,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   fitBulk();
 
   var resizeTimer;
-  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { fitBulk(); layoutCuts(); layoutKerfLabels(); layoutSegLabels(); }, 100); });
+  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { fitBulk(); layoutCuts(); layoutSegLabels(); }, 100); });
   // po načtení písma se šířky textu změní, rozložení se přepočítá
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitBulk(); layoutCuts(); layoutKerfLabels(); layoutSegLabels(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitBulk(); layoutCuts(); layoutSegLabels(); });
 
   // prázdný stav: náznak pruhu trubky a tlačítko s ukázkovým zadáním
   function showEmpty() {
@@ -2019,7 +1974,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var rest = el("span", "seg rest-seg");
     rest.style.flex = "1 1 0";
     bar.append(rest);
-    tube.append(el("div", "cutlabels"), bar, makeRuler(STOCK));
+    tube.append(bar, makeRuler(STOCK));
     box.append(tube);
     var demo = el("button", null, "Vyzkoušet na příkladu");
     demo.type = "button";

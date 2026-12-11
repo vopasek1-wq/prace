@@ -20,7 +20,7 @@ v prohlížeči, nic se neinstaluje a funguje i bez internetu (písmo Open Sans 
 * Pole **Materiál** odkazuje na stránku produktu na movitech.cz.
 * **Stáhnout PDF** a **Stáhnout Word** uloží soubor `.pdf` nebo `.docx` (vytváří se přímo v prohlížeči, bez knihoven)
   se stejným vzhledem: oddíly Množství (v interní verzi místo něj Cena) a Přehled délek, ohraničené tabulky a zvýrazněné
-  řádky Celkem. V interní verzi má hlavičku s logem MOVITECH a v přehledu délek hmotnost. PDF se kreslí do canvasu
+  řádky Celkem. V interní verzi má hlavičku s logem MOVITECH a v přehledu hmotnost celých trubek (včetně odřezků). PDF se kreslí do canvasu
   (písmo Open Sans je vložené ve stránce) a stránky se vloží jako obrázky. Soubor má v názvu datum.
 * **Řezací plán** vytiskne jen přehled délek a jednotlivé trubky.
 * **Odřezky** vytiskne jen seznam odřezků (počet a délka zbytků trubek po nařezání).
