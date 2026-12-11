@@ -213,7 +213,8 @@ button.primary.busy { cursor: progress; background: var(--signal-hover); }
 .toprow:not(.has-answer) { grid-template-columns: minmax(0, 1fr); }
 /* záhlaví s logem jen pro tisk interní verze (jako v PDF) */
 .print-head { display: none; }
-.plan-count { display: none; margin: 8px 0 0; font-size: 15px; color: var(--ink); }
+.plan-count { display: none; float: right; font-weight: 400; }
+.plan-count b { font-weight: 700; }
 .print-head img { display: block; width: 150px; height: auto; }
 .print-head .ph-rule { height: 2px; margin: 8px 0 12px; background: var(--teal); }
 .print-head h1 { font-size: 22px; font-weight: 700; }
@@ -398,7 +399,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   [data-firma] body.printing-summary .overview th, [data-firma] body.printing-summary .overview td { padding: 4px 10px; font-size: 13px; }
   body.printing-plan .results { display: flex; flex-direction: column; }
   body.printing-plan .results .overview { order: -1; }
-  [data-firma] body.printing-plan .plan-count { display: block; }
+  [data-firma] body.printing-plan .plan-count { display: inline; }
   /* kompaktní řezací plán: menší karty a řádky, ať se na stránku vejde víc trubek */
   body.printing-plan .overview { padding: 8px 12px; margin-bottom: 6px; }
   body.printing-plan .overview th, body.printing-plan .overview td { padding: 3px 8px; font-size: 13px; }
@@ -1521,6 +1522,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       stc.colSpan = 2;
       stc.textContent = "Celkem " + totalPieces + " ks";
       str.append(stc);
+      // jen v tisku Řezací plán: na stejném řádku vpravo, kolik trubek se má nařezat
+      var pc = el("span", "plan-count");
+      pc.append((document.getElementById("matAlu").checked ? "Hliníkové" : "Ocelové") + " trubky k nařezání: ", el("b", null, bars.length + "\u00a0ks"));
+      stc.append(pc);
       tf.append(str);
     } else {
       var ltr = el("tr", "sum-label");
@@ -1535,12 +1540,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     table.append(tf);
     tw.append(table);
     tp.append(tw);
-    // jen v tisku Řezací plán (interní verze): kolik trubek se má nařezat
-    if (FIRMA) {
-      var pc = el("p", "plan-count");
-      pc.append("Trubky k nařezání: ", el("b", null, bars.length + "\u00a0ks"), " (" + lenTxt(stock) + ")");
-      tp.append(pc);
-    }
     if (topOverview) document.getElementById("toprow").append(tp);
     else resultsEl.append(tp);
 
