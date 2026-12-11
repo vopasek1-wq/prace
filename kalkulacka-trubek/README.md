@@ -57,6 +57,10 @@ Navíc má na jednom řádku pole **Cena za 1 řez** (předvyplněno 30 Kč) a *
 nepočítá se); obě se dají přepsat a pamatují se v prohlížeči. Ve výsledku je **Cena za řezy celkem** (počet řezů
 × cena za řez), a když je zadaná cena trubky, také **Cena za trubky celkem** a **Cena celkem**. Ceny jsou i v kopii
 plánu a v souborech PDF a Word.
+Pole **Poznámka** (např. zákazník) a **Historie výpočtů** v levém panelu: po každém kliknutí na Vypočítat se uloží
+záznam (datum, materiál, kusy, trubky, cena, poznámka), drží se posledních 10 a stejné zadání se jen aktualizuje a posune
+nahoru. Historie je jen v tomto prohlížeči (localStorage), jde v ní hledat podle poznámky, záznam se jedním kliknutím
+otevře a přepočítá, jednotlivé záznamy i celá historie jdou smazat. Netiskne se.
 Tlačítko „Vytisknout zadání“ v interní verzi není. Stránka má štítek „Interní verze“ a vyhledávače ji neindexují. Zákaznická verze cenu neukazuje.
 
 Ručně se upravuje jen `index.html`; firemní verze se z ní vytvoří příkazem
