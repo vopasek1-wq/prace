@@ -1514,7 +1514,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     if (topOverview) document.getElementById("toprow").append(tp);
     else resultsEl.append(tp);
 
-    // seznam odřezků: na stránce skrytý, ukáže ho tlačítko Odřezky (tisk nebo okno)
+    // seznam odřezků: na stránce skrytý, ukáže ho tlačítko Odřezky (zákaznická, tisk) nebo Zbytky (interní, okno)
     var restMap = {}, restList = [];
     bars.forEach(function (b) {
       if (!(b.rest > 0)) return;
@@ -1649,10 +1649,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         window.addEventListener("afterprint", function () { document.body.classList.remove("printing-plan"); }, { once: true });
         window.print();
       });
-      if (restList.length) btn("Odřezky", null, function () {
+      if (restList.length) btn(FIRMA ? "Zbytky" : "Odřezky", null, function () {
         // interní verze: seznam odřezků v okně (jako Vložit seznam a Historie), zákaznická ho tiskne
         if (FIRMA && window.HTMLDialogElement) {
-          if (!ocDlg) ocDlg = makeDlg("ocDlg", "oc-dlg", "Odřezky");
+          if (!ocDlg) ocDlg = makeDlg("ocDlg", "oc-dlg", "Zbytky");
           while (ocDlg.children.length > 1) ocDlg.lastChild.remove();
           ocDlg.append(el("p", "hint", "Zbytky trubek po nařezání"), oc.querySelector(".tablewrap").cloneNode(true));
           ocDlg.showModal();
