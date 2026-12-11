@@ -208,11 +208,13 @@ button.primary.busy { cursor: progress; background: var(--signal-hover); }
 .overview.in-top { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 16px 20px; }
 .overview.in-top .calc-h { margin-bottom: 10px; }
 .offcuts { display: none; }
-.offcuts h2 { font-size: 20px; margin-bottom: 10px; }
+.results .offcuts h2 { font-size: 17px; margin-bottom: 6px; }
 .offcuts .tablewrap { width: fit-content; max-width: 100%; }
-.offcuts table { width: auto; min-width: 320px; }
-.offcuts th, .offcuts td { padding-left: 16px; padding-right: 16px; }
-.offcuts .c-qty { width: 120px; }
+/* kompaktní tabulka: nízké řádky a menší písmo */
+.offcuts table { width: auto; min-width: 220px; font-size: 13px; line-height: 1.3; }
+.offcuts th, .offcuts td { padding: 3px 12px; }
+.offcuts th { font-size: 12px; }
+.offcuts .c-qty { width: 70px; }
 /* interní verze: v přehledu délek bez sloupce Celková délka */
 [data-firma] .overview thead th:nth-child(3), [data-firma] .overview tbody td:nth-child(3), [data-firma] .overview tfoot tr:not(.sum-label) td:nth-child(3) { display: none; }
 [data-firma] .toprow:not(.has-answer) { display: none; }
