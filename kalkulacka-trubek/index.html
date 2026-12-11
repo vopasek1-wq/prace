@@ -1390,7 +1390,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
       crow(null, "Počet řezů", "", String(totalCuts));
       // hmotnost celých trubek: zákazník dostane i odřezky
-      crow(null, "Hmotnost", bars.length + " × " + lenTxt(STOCK), tubesKg(bars.length));
+      crow(null, "Hmotnost", "", tubesKg(bars.length));
       calcT.append(el("div", "calc-h money-h", "Cena"));
       crow(null, "Řezání", totalCuts + " × " + kc(price), kc(totalCuts * price));
       if (pprice !== null) {
