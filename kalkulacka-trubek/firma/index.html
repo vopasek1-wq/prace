@@ -109,16 +109,21 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .calc .sum { margin-top: 8px; padding: 10px 12px; background: var(--paper); border: 1px solid var(--rule-strong); border-left: 3px solid var(--teal); align-items: center; }
 .calc .sum .k { color: var(--ink); font-weight: 700; font-size: 15px; }
 .calc .sum .v { font-size: 22px; color: var(--teal); }
-.firm-tag { display: inline-block; padding: 2px 8px; border: 1px solid var(--signal); color: var(--signal); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 /* interní verze ve stylu movitech.cz: tmavý pruh se značkou, šedé pozadí, bílé karty */
 .mv-bar { background: #1e2226; color: #fff; }
-.mv-in { max-width: 1320px; margin: 0 auto; min-height: 64px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
-.mv-brand { color: #fff; text-decoration: none; font-size: 24px; font-weight: 800; letter-spacing: .02em; line-height: 1; }
-.mv-brand img { display: block; width: 156px; height: auto; }
-.mv-sub { padding-left: 16px; border-left: 1px solid #3a434b; color: #a2aeb6; font-size: 14px; }
-.mv-bar .firm-tag { margin-left: auto; }
-@media (max-width: 480px) { .mv-sub { display: none; } }
+/* lišta přes celou šířku jako na movitech.cz: výška 80 px, okraj 24 px (od 1440 px 32 px), logo 189 × 39 px */
+.mv-in { min-height: 80px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+  padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); }
+.mv-brand { display: block; line-height: 0; }
+.mv-brand img { display: block; width: 189px; height: auto; }
+.mv-sub { display: grid; gap: 3px; padding-left: 18px; border-left: 1px solid #3a4249; line-height: 1.2; }
+.mv-sub .t1 { font-size: 13px; color: #9aa6ae; }
+.mv-sub .t2 { font-size: 15px; font-weight: 600; color: #fff; }
+@media (min-width: 1440px) { .mv-in { gap: 28px; padding-left: 32px; padding-right: 32px; } }
+@media (max-width: 480px) { .mv-in { min-height: 64px; gap: 14px; } .mv-brand img { width: 150px; } .mv-sub { display: none; } }
+/* obsah jako na movitech.cz: nejvýš 1 320 px s okraji 32 px, nadpis 32 px */
+@media (min-width: 900px) { [data-firma] .page { padding-left: 32px; padding-right: 32px; } }
+[data-firma] .masthead h1 { font-size: 32px; }
 [data-firma] body { background: var(--panel); }
 [data-firma] .masthead { border-bottom-color: var(--rule-strong); }
 [data-firma] .panel, [data-firma] .answer, [data-firma] .overview.in-top, [data-firma] .pat, [data-firma] .empty { background: var(--paper); }
@@ -1721,10 +1726,12 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     // tmavý pruh nahoře jako na movitech.cz: značka, název nástroje a štítek interní verze
     var mvBar = el("div", "mv-bar"), mvIn = el("div", "mv-in");
     var brand = el("a", "mv-brand"), logo = el("img");
-    logo.src = LOGO_LIGHT; logo.alt = "MOVITECH"; logo.width = 156; logo.height = 32;
+    logo.src = LOGO_LIGHT; logo.alt = "MOVITECH"; logo.width = 189; logo.height = 39;
     brand.append(logo);
     brand.href = "https://www.movitech.cz/"; brand.target = "_blank"; brand.rel = "noopener";
-    mvIn.append(brand, el("span", "mv-sub", "Kalkulace řezání trubek"), el("span", "firm-tag", "Interní verze"));
+    var sub = el("span", "mv-sub");
+    sub.append(el("span", "t1", "Interní verze"), el("span", "t2", "Kalkulace řezání trubek"));
+    mvIn.append(brand, sub);
     mvBar.append(mvIn);
     document.body.insertBefore(mvBar, document.body.firstChild);
     [[priceIn, PRICE_KEY], [document.getElementById("pipePrice"), PIPE_PRICE_KEY]].forEach(function (pair) {
