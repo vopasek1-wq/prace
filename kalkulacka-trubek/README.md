@@ -63,8 +63,8 @@ nahoru. Historie je jen v tomto prohlížeči (localStorage), jde v ní hledat p
 otevře a přepočítá, jednotlivé záznamy i celá historie jdou smazat. Netiskne se.
 
 Pole **Min. použitelný odřezek** (výchozí 500 mm, ukládá se v prohlížeči; prázdné nebo 0 = nerozlišuje se): kratší
-odřezky se označí jako **odpad**. Přehled ukáže počet a délku použitelných odřezků a odpadu, u trubek se místo
-„Odřezek“ píše „Odpad“ a v řezacím plánu má tabulka odřezků sloupec Použití. Na výpočet počtu trubek nemá vliv.
+odřezky se označí jako **odpad**. Projeví se jen v tištěném řezacím plánu: tabulka odřezků má sloupec Použití.
+Na stránce ani na výpočet počtu trubek nemá vliv.
 Tlačítko „Vytisknout zadání“ v interní verzi není. Stránka má štítek „Interní verze“ a vyhledávače ji neindexují. Zákaznická verze cenu neukazuje.
 
 Ručně se upravuje jen `index.html`; firemní verze se z ní vytvoří příkazem
