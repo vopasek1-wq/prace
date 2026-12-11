@@ -468,7 +468,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .dlg h2 { font-size: 22px; }
 .hist-dlg .history { padding-top: 0; border-top: 0; }
 .dlg.oc-dlg { width: min(420px, calc(100vw - 32px)); }
-.oc-dlg .hint { margin: -4px 0 10px; }
 .oc-dlg table { width: 100%; font-size: 14px; }
 .oc-dlg th, .oc-dlg td { padding: 6px 12px; }
 /* historie: široké okno, každý záznam na jednom řádku ve sloupcích */
@@ -1658,7 +1657,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         if (FIRMA && window.HTMLDialogElement) {
           if (!ocDlg) ocDlg = makeDlg("ocDlg", "oc-dlg", "Zbytky");
           while (ocDlg.children.length > 1) ocDlg.lastChild.remove();
-          ocDlg.append(el("p", "hint", "Zbytky trubek po nařezání"), oc.querySelector(".tablewrap").cloneNode(true));
+          ocDlg.append(oc.querySelector(".tablewrap").cloneNode(true));
           ocDlg.showModal();
           return;
         }
