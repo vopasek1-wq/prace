@@ -390,6 +390,25 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .print-form button { width: 100%; min-height: 44px; }
 /* interní verze tlačítko „Vytisknout zadání“ nemá */
 [data-firma] .print-form { display: none; }
+/* interní verze: kompaktnější levý sloupec */
+[data-firma] .panel { padding: 16px; gap: 12px; }
+[data-firma] .panel h2 { font-size: 20px; }
+[data-firma] .fields { grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+[data-firma] .fields > .price-field, [data-firma] .fields > .note-field { grid-column: 1 / -1; }
+[data-firma] .seg-choice legend { margin-bottom: 6px; }
+[data-firma] .choices { gap: 6px; }
+[data-firma] .choices span, [data-firma] .units .choices span { min-height: 36px; padding: 4px 8px; }
+[data-firma] .price-item, [data-firma] .note-field { gap: 6px; }
+[data-firma] #form input[type="number"], [data-firma] #form input[type="text"], [data-firma] #form input[type="search"] { height: 36px; }
+[data-firma] .pieces { gap: 6px; }
+[data-firma] .prow { grid-template-columns: 6px minmax(0, 1fr) minmax(0, 1.3fr) 36px; gap: 6px; }
+[data-firma] .swatch { height: 24px; }
+[data-firma] #form button.icon { width: 36px; height: 36px; }
+[data-firma] #form .actions button { min-height: 34px; padding: 0 12px; }
+[data-firma] #form button.primary { min-height: 42px; }
+[data-firma] .bulk { gap: 6px; padding-top: 12px; }
+[data-firma] .bulk textarea { min-height: 64px; padding: 6px 10px; }
+[data-firma] .history { padding-top: 12px; }
 </style>
 </head>
 <body>
@@ -446,7 +465,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
           </div>
         </div>
         <div class="note-field" id="noteField" hidden>
-          <label class="label" for="calcNote">Poznámka <span class="h2-note">(např. zákazník, ukládá se do historie)</span></label>
+          <label class="label" for="calcNote">Poznámka <span class="h2-note">(ukládá se do historie)</span></label>
           <input type="text" id="calcNote" maxlength="80" autocomplete="off" placeholder="Zákazník, zakázka…">
         </div>
       </div>
