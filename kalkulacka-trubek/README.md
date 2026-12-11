@@ -23,7 +23,7 @@ v prohlížeči, nic se neinstaluje a funguje i bez internetu (písmo Open Sans 
   řádky Celkem. V interní verzi má hlavičku s logem MOVITECH a v přehledu hmotnost celých trubek (včetně odřezků). PDF se kreslí do canvasu
   (písmo Open Sans je vložené ve stránce) a stránky se vloží jako obrázky. Soubor má v názvu datum.
 * **Řezací plán** vytiskne jen přehled délek a jednotlivé trubky.
-* **Odřezky** ukáže seznam odřezků (počet a délka zbytků trubek po nařezání): v interní verzi v okně, v zákaznické ho vytiskne.
+* **Odřezky** (v interní verzi **Zbytky**) ukáže seznam odřezků (počet a délka zbytků trubek po nařezání): v interní verzi v okně, v zákaznické ho vytiskne.
 * Zadání se pamatuje v prohlížeči. Výsledek jde zkopírovat, stáhnout jako PDF nebo Word, vytisknout nebo sdílet
   odkazem se zadáním (`#ocel-3740x10-2465x12`, desetinná tečka je `p`). Tisk, stahování souborů a odkaz jsou jen ve
   stránce otevřené samostatně, ne ve vloženém náhledu.
