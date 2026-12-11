@@ -432,10 +432,17 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] .bulk textarea { min-height: 64px; padding: 6px 10px; }
 [data-firma] .history { padding-top: 12px; }
 /* okno Vložit seznam */
-.bulk-dlg { width: min(520px, calc(100vw - 32px)); padding: 18px 20px 20px; border: 1px solid var(--rule-strong); border-radius: 2px; background: var(--paper); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
-.bulk-dlg::backdrop { background: rgba(20, 26, 31, .45); }
-.bulk-dlg .dlg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.bulk-dlg h2 { font-size: 22px; }
+.dlg { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; padding: 18px 20px 20px; border: 1px solid var(--rule-strong); border-radius: 2px; background: var(--paper); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.dlg::backdrop { background: rgba(20, 26, 31, .45); }
+.dlg .dlg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.dlg h2 { font-size: 22px; }
+.hist-dlg .history { padding-top: 0; border-top: 0; }
+.hist-dlg .history summary { display: none !important; }
+/* interní verze: čtyři tlačítka pod řádky v mřížce 2 × 2 */
+[data-firma] #form .pieces + .actions { display: grid; grid-template-columns: 1fr 1fr; }
+#histOpen { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#histOpen .badge { padding: 1px 7px; font-size: 12px; font-weight: 700; color: #fff; background: var(--teal); border-radius: 10px; }
+#histOpen .badge:empty { display: none; }
 .bulk-dlg .bulk { padding-top: 0; border-top: 0; gap: 8px; }
 .bulk-dlg .bulk textarea { min-height: 220px; }
 .bulk-dlg .bulk > .label { font-weight: 400; }
@@ -457,15 +464,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] .seg { font-size: 11px; }
 [data-firma] .ruler { height: 15px; }
 [data-firma] .tick i { top: 7px; font-size: 10px; }
-/* výrazný pruh „Historie výpočtů“ s počtem v odznaku */
-[data-firma] .history summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 16px; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-strong); border-left: 3px solid var(--signal); border-radius: 2px; }
-[data-firma] .history summary:hover { border-color: var(--signal); color: var(--teal); }
-[data-firma] .history summary { list-style: none; }
-[data-firma] .history summary::-webkit-details-marker { display: none; }
-[data-firma] .history summary::before { content: ""; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--teal); transition: transform .15s ease; }
-[data-firma] .history[open] summary::before { transform: rotate(90deg); }
-[data-firma] .history #histCount { margin-left: auto; padding: 1px 8px; font-size: 13px; font-weight: 700; color: #fff; background: var(--teal); border-radius: 10px; }
-[data-firma] .history #histCount:empty { display: none; }
 </style>
 </head>
 <body>
@@ -1862,6 +1860,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     historyRender();
   }
   function historyOpen(e) {
+    if (histDlg && histDlg.open) histDlg.close();
     document.getElementById(e.alu ? "matAlu" : "matSteel").checked = true;
     setRows(e.rows);
     [["cutPrice", e.cut, PRICE_KEY], ["pipePrice", e.pipe, PIPE_PRICE_KEY]].forEach(function (x) {
@@ -1877,6 +1876,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var h = histRead(), list = document.getElementById("histList"), q = document.getElementById("histSearch").value.trim().toLowerCase();
     list.innerHTML = "";
     document.getElementById("histCount").textContent = h.length ? String(h.length) : "";
+    var hb = document.getElementById("histBadge");
+    if (hb) hb.textContent = h.length ? String(h.length) : "";
     document.getElementById("histEmpty").hidden = h.length > 0;
     document.getElementById("histClear").hidden = !h.length;
     document.getElementById("histSearch").hidden = !h.length;
@@ -2031,39 +2032,45 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     calc(revealResults);
   });
 
-  // interní verze: seznam z textu se vkládá v okně otevřeném tlačítkem „Vložit seznam“
-  var bulkDlg = null;
+  // interní verze: seznam z textu a historie výpočtů jsou v oknech, která otevírají tlačítka pod řádky
+  // okno s nadpisem a křížkem; zavře ho i Esc a klik mimo
+  function makeDlg(id, cls, title) {
+    var d = el("dialog", "dlg " + cls);
+    d.id = id;
+    d.setAttribute("aria-labelledby", id + "Title");
+    var head = el("div", "dlg-head");
+    var t = el("h2", null, title);
+    t.id = id + "Title";
+    var x = el("button", "icon", "\u00d7");
+    x.type = "button";
+    x.setAttribute("aria-label", "Zavřít");
+    x.addEventListener("click", function () { d.close(); });
+    head.append(t, x);
+    d.append(head);
+    d.addEventListener("click", function (ev) { if (ev.target === d) d.close(); });
+    document.body.append(d);
+    return d;
+  }
+  var bulkDlg = null, histDlg = null;
   if (FIRMA && window.HTMLDialogElement) {
-    bulkDlg = el("dialog", "bulk-dlg");
-    bulkDlg.id = "bulkDlg";
-    bulkDlg.setAttribute("aria-labelledby", "bulkDlgTitle");
-    var dHead = el("div", "dlg-head");
-    var dTitle = el("h2", null, "Vložit seznam");
-    dTitle.id = "bulkDlgTitle";
-    var dClose = el("button", "icon", "\u00d7");
-    dClose.type = "button";
-    dClose.setAttribute("aria-label", "Zavřít");
-    dClose.addEventListener("click", function () { bulkDlg.close(); });
-    dHead.append(dTitle, dClose);
+    // Vložit seznam
+    bulkDlg = makeDlg("bulkDlg", "bulk-dlg", "Vložit seznam");
     var bulkBox = document.querySelector("#form .bulk");
     var dErr = el("p", "error");
     dErr.id = "bulkDlgErr";
     dErr.setAttribute("role", "alert");
     dErr.hidden = true;
-    bulkDlg.append(dHead, bulkBox, dErr);
+    bulkDlg.append(bulkBox, dErr);
     // nadpis okna už říká „Vložit seznam“, u pole zůstane jen poznámka o jednotkách
     var bl = bulkBox.querySelector("label");
     if (bl.firstChild && bl.firstChild.nodeType === 3) bl.firstChild.textContent = "";
     bulkBox.querySelector("textarea").addEventListener("input", function () { dErr.hidden = true; });
-    document.body.append(bulkDlg);
     var applyB = document.getElementById("bulkApply");
     applyB.classList.add("primary");
     var cancelB = el("button", null, "Zrušit");
     cancelB.type = "button";
     cancelB.addEventListener("click", function () { bulkDlg.close(); });
     applyB.parentNode.append(cancelB);
-    // klik mimo okno ho zavře
-    bulkDlg.addEventListener("click", function (e) { if (e.target === bulkDlg) bulkDlg.close(); });
     var openB = el("button", null, "Vložit seznam");
     openB.type = "button";
     openB.id = "bulkOpen";
@@ -2074,9 +2081,25 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var ta = document.getElementById("bulk");
       ta.focus(); ta.select();
     });
-    document.getElementById("clear").after(openB);
+    // Historie výpočtů
+    histDlg = makeDlg("histDlg", "hist-dlg", "Historie výpočtů");
+    var hist = document.getElementById("history");
+    hist.open = true;
+    histDlg.append(hist);
+    var histB = el("button", null, "Historie ");
+    histB.type = "button";
+    histB.id = "histOpen";
+    var badge = el("span", "badge");
+    badge.id = "histBadge";
+    histB.append(badge);
+    histB.addEventListener("click", function () {
+      historyRender();
+      histDlg.showModal();
+      document.getElementById("histSearch").focus();
+    });
+    document.getElementById("clear").after(openB, histB);
+    historyRender();
   }
-
   // Nářezy se zalamují po položkách: první řádek je vedle násobku, zbytek pod ním.
   // Svislá čára se skryje, když by zůstala na konci řádku bez nářezu.
   function layoutCuts() {
