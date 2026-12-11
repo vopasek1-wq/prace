@@ -6,7 +6,7 @@ v prohlížeči, nic se neinstaluje a funguje i bez internetu (písmo Open Sans 
 
 ## Použití
 
-* Zadáš počet kusů a délku (v milimetrech), případně vložíš celý seznam z textu (např. `10 × 3740`). Materiál: ocel nebo hliník.
+* Zadáš počet kusů a délku (v milimetrech), případně vložíš celý seznam z textu (např. `10 × 3740`). Materiál: ocel nebo hliník. V interní verzi se seznam vkládá v okně, které otevře tlačítko **Vložit seznam** vedle Přidat délku a Vymazat.
 * Kalkulačka rozloží kusy na co nejmenší počet trubek, seskupí stejné nářezy a ukáže pruh každé trubky v měřítku
   6000 mm (pravítko v metrech, polohy prořezů, odřezek šrafovaně) a přehled délek.
 * Barva kusu je v pruhu i v přehledu délek stejná. Barev je 20, u delšího seznamu se přidají odstíny.
