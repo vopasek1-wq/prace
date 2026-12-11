@@ -370,7 +370,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   body.printing-plan .toprow { display: block; margin: 0; }
   body.printing-plan .results { display: flex; flex-direction: column; }
   body.printing-plan .results .overview { order: -1; }
-  body.printing-plan .offcuts { display: block !important; margin-top: 10px; break-inside: avoid; }
+  /* odřezky: samostatný tisk jen se seznamem odřezků */
+  body.printing-offcuts .masthead, body.printing-offcuts #form, body.printing-offcuts .toprow,
+  body.printing-offcuts .results > :not(.offcuts) { display: none !important; }
+  body.printing-offcuts .workspace { margin-top: 0; }
+  body.printing-offcuts .offcuts { display: block !important; }
 }
 .print-form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); }
 /* interní verze: poznámka a historie výpočtů */
@@ -628,7 +632,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
             if (fill) { g.fillStyle = fill; g.fillRect(x, y, cw[j], RH); }
             g.strokeStyle = BORDER; g.lineWidth = 0.5; g.strokeRect(x, y, cw[j], RH);
             var c = r.cells[j], v = c && typeof c === "object" ? c.v : c;
-            var right = typeof v === "number" || (c && c.right);
+            var right = (typeof v === "number" || (c && c.right)) && !(c && c.left);
             font(10, r.style !== "body"); g.fillStyle = INK; g.textBaseline = "middle";
             g.textAlign = right ? "right" : "left";
             g.fillText(cellText(c), right ? x + cw[j] - 5 : x + 5, y + RH / 2 + 0.5);
@@ -733,7 +737,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
           body += '<w:tc><w:tcPr><w:tcW w:w="' + tw[j] + '" w:type="dxa"/>' +
             (r.style === "total" ? "<w:tcBorders>" + b("top", 12, ACCENT) + "</w:tcBorders>" : "") +
             (fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + fill + '"/>' : "") + '<w:vAlign w:val="center"/></w:tcPr>' +
-            para(cellText(c), { b: r.style !== "body", right: isNum || (c && c.right) }) + "</w:tc>";
+            para(cellText(c), { b: r.style !== "body", right: (isNum || (c && c.right)) && !(c && c.left) }) + "</w:tc>";
         }
         body += "</w:tr>";
       });
@@ -1493,11 +1497,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       // interní verze: navíc hmotnost kusů podle zvoleného materiálu
       var kgM = KG_PER_M[document.getElementById("matAlu").checked ? "alu" : "steel"];
       function KG(mm) { return { v: Math.round(mm / 1000 * kgM * 10) / 10, f: '#,##0.0 "kg"' }; }
-      row("head", [R0("Počet"), R0("Délka"), R0("Celková délka")].concat(FIRMA ? [R0("Hmotnost")] : []));
+      // počet je v prvním sloupci zarovnaný doleva, jako Položka v tabulce Cena
+      function ksL(n) { var c = ks(n); c.left = true; return c; }
+      row("head", ["Počet", R0("Délka"), R0("Celková délka")].concat(FIRMA ? [R0("Hmotnost")] : []));
       demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (x) {
-        row("body", [ks(x.qty), L(x.len), L(x.len * x.qty)].concat(FIRMA ? [KG(x.len * x.qty)] : []));
+        row("body", [ksL(x.qty), L(x.len), L(x.len * x.qty)].concat(FIRMA ? [KG(x.len * x.qty)] : []));
       });
-      row("total", [ks(totalPieces), "", L(totalLen)].concat(FIRMA ? [KG(totalLen)] : []));
+      row("total", [ksL(totalPieces), "", L(totalLen)].concat(FIRMA ? [KG(totalLen)] : []));
       return R;
     }
 
@@ -1533,6 +1539,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       btn("Řezací plán", "plan-btn", function () {
         document.body.classList.add("printing-plan");
         window.addEventListener("afterprint", function () { document.body.classList.remove("printing-plan"); }, { once: true });
+        window.print();
+      });
+      if (restList.length) btn("Odřezky", "plan-btn", function () {
+        document.body.classList.add("printing-offcuts");
+        window.addEventListener("afterprint", function () { document.body.classList.remove("printing-offcuts"); }, { once: true });
         window.print();
       });
     }
