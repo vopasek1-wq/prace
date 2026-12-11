@@ -421,6 +421,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .hist-list .h-meta > span:not(:empty) ~ span:not(:empty)::before { content: " · "; }
 .hist-list button { min-height: 36px; padding: 0 10px; }
 .hist-list button.h-del { width: 36px; padding: 0; }
+.hist-list button.h-del { color: var(--danger); font-size: 18px; font-weight: 400; }
+.hist-list button.h-del:hover { color: #fff; background: var(--danger); border-color: var(--danger); }
 .print-form button { width: 100%; min-height: 44px; }
 /* interní verze tlačítko „Vytisknout zadání“ nemá */
 [data-firma] .print-form { display: none; }
