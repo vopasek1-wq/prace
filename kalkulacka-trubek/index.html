@@ -123,6 +123,12 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 [data-firma] .masthead h1 { font-size: 32px; }
 [data-firma] body { background: var(--panel); }
 [data-firma] .masthead { border-bottom-color: var(--rule-strong); }
+/* interní verze: menší rozestupy v záhlaví, ať se ušetří místo na výšku */
+[data-firma] .masthead { padding-block: 14px 12px; }
+[data-firma] .masthead h1::before { margin-bottom: 10px; }
+[data-firma] .masthead .note { margin-top: 6px; line-height: 1.5; }
+[data-firma] .drawing { height: 112px; }
+[data-firma] .workspace { margin-top: 16px; }
 [data-firma] .panel, [data-firma] .answer, [data-firma] .overview.in-top, [data-firma] .pat, [data-firma] .empty { background: var(--paper); }
 [data-firma] .calc-h { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-weight: 600; letter-spacing: .08em; border-bottom: 0; padding-bottom: 0; margin-bottom: 6px; }
 [data-firma] .calc-h::after { content: ""; flex: 1; height: 1px; background: var(--rule-strong); }
