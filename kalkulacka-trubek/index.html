@@ -58,7 +58,7 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 /* Záhlaví: název, výkres trubky (bokorys a průřez) a krátký popis */
 .masthead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 480px);
+  grid-template-columns: minmax(300px, 660px) minmax(380px, 1fr);
   grid-template-areas: "title fig";
   gap: 16px 40px;
   align-items: center;
@@ -69,7 +69,9 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .masthead h1 { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.2; letter-spacing: -.005em; }
 .masthead h1::before { content: ""; display: block; width: 56px; height: 3px; margin-bottom: 16px; background: var(--signal); }
 .masthead .note { margin: 12px 0 0; max-width: 62ch; font-size: 16px; line-height: 1.65; color: var(--ink-soft); }
-.drawing { grid-area: fig; width: 100%; height: auto; display: block; }
+/* výkres má pevnou výšku a trubka se natáhne do celé volné šířky (viz fitDrawing) */
+.drawing { grid-area: fig; width: 100%; height: 133px; display: block; }
+@media (max-width: 480px) { .drawing { height: 110px; } }
 @media (max-width: 800px) {
   .masthead { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "fig"; padding-block: 20px; }
 }
@@ -416,21 +418,21 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         </linearGradient>
       </defs>
       <!-- osy -->
-      <path d="M484 92H596M540 20V164" fill="none" style="stroke:var(--ink-soft)" stroke-width="1" stroke-dasharray="12 3 2 3"/>
+      <path id="dAxes" d="M484 92H596M540 20V164" fill="none" style="stroke:var(--ink-soft)" stroke-width="1" stroke-dasharray="12 3 2 3"/>
       <!-- bokorys: celá trubka, výška odpovídá průměru, vlevo otevřený konec -->
-      <path d="M14 42H470A8 50 0 0 1 470 142H14Z" fill="url(#gSide)" style="stroke:var(--ink)" stroke-width="1.4" stroke-linejoin="round"/>
+      <path id="dSide" d="M14 42H470A8 50 0 0 1 470 142H14Z" fill="url(#gSide)" style="stroke:var(--ink)" stroke-width="1.4" stroke-linejoin="round"/>
       <ellipse cx="14" cy="92" rx="8" ry="50" style="fill:var(--tube-lo);stroke:var(--ink)" stroke-width="1.4"/>
       <ellipse cx="14" cy="92" rx="4.6" ry="41.6" style="fill:var(--paper);stroke:var(--ink)" stroke-width="1"/>
       <!-- kóta délky -->
-      <path d="M6 148V176M478 148V176" fill="none" style="stroke:var(--ink)" stroke-width="1"/>
-      <path d="M10 168H190M298 168H474" fill="none" style="stroke:var(--ink)" stroke-width="1.2"/>
-      <path d="M6 168l9-3.5v7zM478 168l-9-3.5v7z" style="fill:var(--ink)"/>
-      <text x="244" y="174" text-anchor="middle" style="fill:var(--ink)" font-family="Open Sans, sans-serif" font-weight="700" font-size="19">6 000 mm</text>
+      <path id="dExt" d="M6 148V176M478 148V176" fill="none" style="stroke:var(--ink)" stroke-width="1"/>
+      <path id="dLine" d="M10 168H190M298 168H474" fill="none" style="stroke:var(--ink)" stroke-width="1.2"/>
+      <path id="dArrows" d="M6 168l9-3.5v7zM478 168l-9-3.5v7z" style="fill:var(--ink)"/>
+      <text id="dLen" x="244" y="174" text-anchor="middle" style="fill:var(--ink)" font-family="Open Sans, sans-serif" font-weight="700" font-size="19">6 000 mm</text>
       <!-- průřez -->
       <circle id="ringBody" cx="540" cy="92" r="45.8" fill="none" stroke="url(#gRing)" stroke-width="8.4"/>
-      <circle cx="540" cy="92" r="50" fill="none" style="stroke:var(--ink)" stroke-width="1.4"/>
+      <circle id="ringOuter" cx="540" cy="92" r="50" fill="none" style="stroke:var(--ink)" stroke-width="1.4"/>
       <circle id="ringHole" cx="540" cy="92" r="41.6" fill="none" style="stroke:var(--ink)" stroke-width="1.4"/>
-      <text x="540" y="174" text-anchor="middle" style="fill:var(--ink)" font-family="Open Sans, sans-serif" font-weight="700" font-size="19">Ø 48,3</text>
+      <text id="dDia" x="540" y="174" text-anchor="middle" style="fill:var(--ink)" font-family="Open Sans, sans-serif" font-weight="700" font-size="19">Ø 48,3</text>
     </svg>
   </header>
 
@@ -1875,6 +1877,30 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     return druh + " trubky řežeme z originální délky " + lenNum(STOCK).replace(/\s/g, "") + nb + " s ohledem na minimální prořez a odpad. Prořez činí " + lenNum(KERF) + nb + ", tolerance ±" + lenNum(5) + nb + ".";
   }
   // záhlaví: popis, parametry a průřez trubky podle zvoleného materiálu
+
+  // Výkres trubky: výška je pevná, šířka podle místa v záhlaví. viewBox se přizpůsobí poměru stran
+  // a bokorys trubky, kóta a průřez se rozmístí podle nové šířky, kruh průřezu se nedeformuje.
+  function fitDrawing() {
+    var svg = document.getElementById("cross");
+    var w = svg.clientWidth, h = svg.clientHeight;
+    if (!w || !h) return;
+    var W = Math.max(400, Math.round(166 * w / h));
+    if (svg._W === W) return;
+    svg._W = W;
+    svg.setAttribute("viewBox", "0 18 " + W + " 166");
+    var end = W - 130, cx = W - 60, dimR = W - 122, mid = (6 + dimR) / 2;
+    function set(id, attr, v) { document.getElementById(id).setAttribute(attr, String(v)); }
+    set("dAxes", "d", "M" + (W - 116) + " 92H" + (W - 4) + "M" + cx + " 20V164");
+    set("dSide", "d", "M14 42H" + end + "A8 50 0 0 1 " + end + " 142H14Z");
+    set("dExt", "d", "M6 148V176M" + dimR + " 148V176");
+    set("dLine", "d", "M10 168H" + (mid - 54) + "M" + (mid + 54) + " 168H" + (dimR - 4));
+    set("dArrows", "d", "M6 168l9-3.5v7zM" + dimR + " 168l-9-3.5v7z");
+    set("dLen", "x", mid);
+    ["ringBody", "ringOuter", "ringHole"].forEach(function (id) { set(id, "cx", cx); });
+    set("dDia", "x", cx);
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitDrawing).observe(document.getElementById("cross"));
+  else window.addEventListener("resize", fitDrawing);
   function updateSubtitle() {
     var alu = document.getElementById("matAlu").checked;
     var wall = alu ? WALL_ALU : WALL_STEEL;
@@ -1889,6 +1915,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     document.body.setAttribute("data-mat", alu ? "alu" : "steel");
     var k = 50 / (OUTER_D / 2); // průřez je nakreslený v měřítku, vnější poloměr 50
     var w = wall * k;
+    fitDrawing();
     var ring = document.getElementById("ringBody");
     ring.setAttribute("r", String(50 - w / 2));
     ring.setAttribute("stroke-width", String(w));
