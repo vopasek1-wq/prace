@@ -1518,7 +1518,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       b.addEventListener("click", function () { fn(b); });
       out.append(b);
     }
-    btn("Kopírovat plán", null, function (b) { copyText(planLines().join("\n"), b); });
+    // interní verze tlačítko Kopírovat plán nemá
+    if (!FIRMA) btn("Kopírovat plán", null, function (b) { copyText(planLines().join("\n"), b); });
     if (!embedded) {
       btn("Kopírovat odkaz", null, function (b) { copyText(shareUrl(), b); });
       function download(blob, ext) {
@@ -1542,7 +1543,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         window.addEventListener("afterprint", function () { document.body.classList.remove("printing-plan"); }, { once: true });
         window.print();
       });
-      if (restList.length) btn("Odřezky", "plan-btn", function () {
+      if (restList.length) btn("Odřezky", null, function () {
         document.body.classList.add("printing-offcuts");
         window.addEventListener("afterprint", function () { document.body.classList.remove("printing-offcuts"); }, { once: true });
         window.print();
