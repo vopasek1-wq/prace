@@ -210,6 +210,12 @@ button.primary.busy { cursor: progress; background: var(--signal-hover); }
 /* Nahoře vpravo: počet trubek a tabulka parametrů */
 .toprow { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
 .toprow:not(.has-answer) { grid-template-columns: minmax(0, 1fr); }
+/* záhlaví s logem jen pro tisk interní verze (jako v PDF) */
+.print-head { display: none; }
+.print-head img { display: block; width: 150px; height: auto; }
+.print-head .ph-rule { height: 2px; margin: 8px 0 12px; background: var(--teal); }
+.print-head h1 { font-size: 22px; font-weight: 700; }
+.print-head p { margin: 4px 0 0; font-size: 13px; color: var(--ink); }
 /* interní verze: bez tabulky parametrů trubky, souhrn zabírá rozumnou šířku */
 [data-firma] .toprow .spec { display: none; }
 [data-firma] .toprow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -367,6 +373,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   body.printing-plan .masthead, body.printing-plan #form, body.printing-plan .answer, body.printing-plan .spec { display: none !important; }
   body.printing-plan .workspace { margin-top: 0; }
   body.printing-plan .toprow { display: block; margin: 0; }
+  /* interní verze, tlačítko Vytisknout: klasické záhlaví s logem a tabulky souhrnu pod sebou */
+  [data-firma] body.printing-summary .print-head { display: block; margin-bottom: 14px; }
+  [data-firma] body.printing-summary .toprow { display: block; }
+  [data-firma] body.printing-summary .toprow > * { margin-bottom: 10px; break-inside: avoid; }
   body.printing-plan .results { display: flex; flex-direction: column; }
   body.printing-plan .results .overview { order: -1; }
   /* kompaktní řezací plán: menší karty a řádky, ať se na stránku vejde víc trubek */
@@ -2074,6 +2084,22 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     return d;
   }
   var bulkDlg = null, histDlg = null;
+  if (FIRMA) {
+    var ph = el("div", "print-head");
+    ph.setAttribute("aria-hidden", "true");
+    var phLogo = el("img");
+    phLogo.src = LOGO_DARK; phLogo.alt = "MOVITECH";
+    var phTitle = el("h1"), phNo = el("p");
+    ph.append(phLogo, el("div", "ph-rule"), phTitle, phNo);
+    document.querySelector(".page").prepend(ph);
+    // obsah se doplní těsně před tiskem: materiál, číslo nabídky a dnešní datum
+    window.addEventListener("beforeprint", function () {
+      phTitle.textContent = document.getElementById("matAlu").checked ? "Hliníkové trubky" : "Ocelové trubky";
+      var no = offerNo(), d = new Date();
+      phNo.textContent = no ? "Nabídka č. " + no + " ze dne " + d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear() : "";
+      phNo.hidden = !no;
+    });
+  }
   if (FIRMA && window.HTMLDialogElement) {
     // Vložit seznam
     bulkDlg = makeDlg("bulkDlg", "bulk-dlg", "Vložit seznam");
