@@ -212,8 +212,7 @@ button.primary.busy { cursor: progress; background: var(--signal-hover); }
 .toprow:not(.has-answer) { grid-template-columns: minmax(0, 1fr); }
 /* záhlaví s logem jen pro tisk interní verze (jako v PDF) */
 .print-head { display: none; }
-.plan-count { display: none; float: right; font-weight: 400; }
-.plan-count b { font-weight: 700; }
+.plan-count { display: none; float: right; font-weight: 700; }
 .print-head img { display: block; width: 150px; height: auto; }
 .print-head .ph-rule { height: 2px; margin: 8px 0 12px; background: var(--teal); }
 .print-head h1 { font-size: 22px; font-weight: 700; }
@@ -501,6 +500,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] .proof.ok { color: #2e7d32; }
 [data-firma] .proof.bad { color: var(--danger); }
 [data-firma] .proof.wait { color: var(--ink-soft); }
+.proof.wait .spin { display: inline-block; width: 11px; height: 11px; margin-right: 7px; vertical-align: -1px; border: 2px solid var(--teal); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+.proof.wait .secs { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.proof.wait .pbar { display: block; max-width: 280px; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--rule); overflow: hidden; }
+.proof.wait .pbar i { display: block; height: 100%; background: var(--teal); transform-origin: left; animation: pfill linear forwards; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pfill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .proof.wait .spin { animation: none; } }
 [data-firma] #clear:hover { color: #fff; background: var(--danger); border-color: var(--danger); }
 #histOpen { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 #histOpen .badge { padding: 1px 7px; font-size: 12px; font-weight: 700; color: #fff; background: var(--teal); border-radius: 10px; }
@@ -1411,7 +1417,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       }
       pieces.append(calcT);
     }
-    pieces.append(el("small", "proof " + (res.proven ? "ok" : res.verifying ? "wait" : "bad"), res.proven ? "Nejmenší možný počet trubek (ověřeno)" : res.verifying ? "Ověřuji, jestli to nejde s méně trubkami…" : "Optimum se nepodařilo ověřit"));
+    clearInterval(proofTimer);
+    if (res.verifying) pieces.append(proofWait());
+    else pieces.append(el("small", "proof " + (res.proven ? "ok" : "bad"), res.proven ? "Nejmenší možný počet trubek (ověřeno)" : "Optimum se nepodařilo ověřit"));
     answer.append(pieces);
     document.getElementById("toprow").classList.add("has-answer");
 
@@ -1759,25 +1767,42 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     // stejné zadání (např. jen změna ceny) se znovu nepočítá
     var key = JSON.stringify([stock, kerf, demand]);
     if (key === lastSolve.key) {
-      render(stock, kerf, demand, lastSolve.res); if (FIRMA && record) historyAdd(lastSolve.res); if (after) after();
       // výsledek ověření se uloží i do historie, když se výpočet mezitím uložil tlačítkem Vypočítat
       if (FIRMA && record && deepKey === key) deepRecord = true;
       if (lastSolve.res.verifying && deepKey !== key) deepVerify(stock, kerf, demand, key, FIRMA && record);
+      render(stock, kerf, demand, lastSolve.res); if (FIRMA && record) historyAdd(lastSolve.res); if (after) after();
       return true;
     }
     solveAsync(stock, kerf, demand, function (res) {
       lastSolve = { key: key, res: res };
       // neověřené optimum: ukáže se hned a na pozadí se ještě důkladně ověřuje
       if (!res.proven && workerOk) res.verifying = true;
+      if (res.verifying) deepVerify(stock, kerf, demand, key, FIRMA && record);
       render(stock, kerf, demand, res);
       if (FIRMA && record) historyAdd(res);
       if (after) after();
-      if (res.verifying) deepVerify(stock, kerf, demand, key, FIRMA && record);
     });
     return true;
   }
+  // probíhající ověření: točící se kolečko, uplynulý čas a pruh, který se plní do časového limitu
+  function proofWait() {
+    var box = el("small", "proof wait"), secs = el("span", "secs"), bar = el("span", "pbar"), fill = el("i");
+    box.setAttribute("role", "status");
+    var elapsed = Math.max(0, Date.now() - deepStart);
+    fill.style.animationDuration = DEEP_MS + "ms";
+    fill.style.animationDelay = -elapsed + "ms";
+    bar.append(fill);
+    box.append(el("span", "spin"), "Hledám řešení s méně trubkami… ", secs, bar);
+    function tick() {
+      if (!box.isConnected && Date.now() - deepStart > 1000) { clearInterval(proofTimer); return; }
+      secs.textContent = Math.min(DEEP_MS / 1000, Math.floor((Date.now() - deepStart) / 1000)) + " s z " + DEEP_MS / 1000 + " s";
+    }
+    tick();
+    proofTimer = setInterval(tick, 500);
+    return box;
+  }
   function deepVerify(stock, kerf, demand, key, record) {
-    deepRecord = record;
+    deepRecord = record; deepStart = Date.now();
     solveAsync(stock, kerf, demand, function (deep) {
       deepKey = null;
       var old = lastSolve.res;
@@ -1795,7 +1820,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 
   // Výpočet běží v samostatném vlákně (Web Worker), aby stránka při velkém
   // zadání nezamrzla. Když worker nejde vytvořit, počítá se přímo.
-  var worker = null, workerOk = true, job = 0, busyTimer = 0, deepKey = null, deepRecord = false;
+  var worker = null, workerOk = true, job = 0, busyTimer = 0, deepKey = null, deepRecord = false, deepStart = 0, proofTimer = 0;
   var DEEP_MS = 30000; // důkladné ověření optima na pozadí nejvýše 30 s
   var calcBtn = document.querySelector("#form button[type=submit]");
   function setBusy(on) {
