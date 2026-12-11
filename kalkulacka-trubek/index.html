@@ -1457,11 +1457,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       function R0(t) { return { v: t, right: true }; }
       var R = [];
       function row(style, cells) { R.push({ style: style, cells: cells || [] }); }
-      row("title", ["Řezání trubek"]);
+      row("title", [document.getElementById("matAlu").checked ? "Hliníkové trubky" : "Ocelové trubky"]);
       var no = FIRMA ? offerNo() : null, today = new Date();
       if (no) row("text", ["Nabídka č. " + no + " ze dne " + today.getDate() + ". " + (today.getMonth() + 1) + ". " + today.getFullYear()]);
-      row("text", ["Materiál: " + (document.getElementById("matAlu").checked ? "hliníková trubka Ø 48,3 mm, tloušťka stěny 4,00 mm" : "ocelová lešenářská trubka Ø 48,3 mm, tloušťka stěny 4,05 mm")]);
-      if (FIRMA) row("text", ["Hmotnost: " + bars.length + " × " + lenTxt(STOCK).replace(/\u00a0/g, " ") + " = " + tubesKg(bars.length).replace(/\u00a0/g, " ") + " (celé trubky včetně odřezků)"]);
       row();
       // interní verze: počty jsou už v Ceně a v Přehledu délek, takže samostatné Množství odpadá
       if (price === null) {
