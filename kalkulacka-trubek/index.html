@@ -1347,7 +1347,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         row("section", ["Cena"]);
         row("head", ["Položka", R0("Množství"), R0("Cena za kus"), R0("Částka")]);
         row("body", ["Počet řezů", totalCuts, K(price), K(totalCuts * price)]);
-        if (pprice !== null) row("body", ["Trubky", ks(bars.length), K(pprice), K(bars.length * pprice)]);
+        if (pprice !== null) row("body", ["Počet trubek", ks(bars.length), K(pprice), K(bars.length * pprice)]);
         row("total", ["Celkem", "", "", K(totalCuts * price + (pprice !== null ? bars.length * pprice : 0))]);
       }
       row();
