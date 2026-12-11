@@ -1852,7 +1852,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   }
 
   // ---- historie výpočtů (interní verze): posledních 10 v tomto prohlížeči ----
-  var HIST_KEY = "rezaci-historie-v1", NOTE_KEY = "rezaci-poznamka-v1", HIST_MAX = 10;
+  var HIST_KEY = "rezaci-historie-v1", NOTE_KEY = "rezaci-poznamka-v1", HIST_MAX = 100;
   var noteIn = document.getElementById("calcNote");
   function histRead() { try { var h = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
   function histWrite(h) { try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (e) { /* úložiště nemusí být dostupné */ } }
