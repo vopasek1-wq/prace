@@ -116,10 +116,11 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
   padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); }
 .mv-brand { display: block; line-height: 0; }
 .mv-brand img { display: block; width: 189px; height: auto; }
-.mv-sub { display: grid; gap: 3px; padding-left: 18px; border-left: 1px solid #3a4249; line-height: 1.2; }
-.mv-sub .t1 { font-size: 13px; color: #9aa6ae; }
-.mv-sub .t2 { font-size: 15px; font-weight: 600; color: #fff; }
+.mv-sub { display: flex; align-items: baseline; gap: 12px; padding-left: 20px; border-left: 1px solid #3a4249; line-height: 1.2; white-space: nowrap; }
+.mv-sub .t1 { font-size: 18px; color: #9aa6ae; }
+.mv-sub .t2 { font-size: 20px; font-weight: 600; color: #fff; }
 @media (min-width: 1440px) { .mv-in { gap: 28px; padding-left: 32px; padding-right: 32px; } }
+@media (max-width: 660px) { .mv-sub { display: none; } }
 @media (max-width: 480px) { .mv-in { min-height: 64px; gap: 14px; } .mv-brand img { width: 150px; } .mv-sub { display: none; } }
 /* obsah jako na movitech.cz: nejvýš 1 320 px s okraji 32 px, nadpis 32 px */
 @media (min-width: 900px) { [data-firma] .page { padding-left: 32px; padding-right: 32px; } }
@@ -588,7 +589,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     return new Blob(parts.concat(central, [end]));
   }
   function xmlEsc(v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  // rows: [{ style, cells }], style: null | "title" | "section" | "head" | "body" | "total"
+  // rows: [{ style, cells }], style: null | "title" | "section" | "text" | "head" | "body" | "total"
   // buňka: text, číslo, nebo { v: číslo, f: formát čísla (např. '#,##0 "ks"') }
   // ---- soubor PDF se stejným vzhledem jako Word: stránky se nakreslí do canvasu ----
   // (písmo Open Sans s češtinou je vložené ve stránce) a vloží jako obrázky JPEG do PDF bez knihoven
@@ -645,6 +646,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillStyle = INK;
         if (r.style === "title") { ensure(28); font(16, true); g.fillText(r.cells[0], M, y + 16); y += 22 + 6; }
         else if (r.style === "section") { ensure(40); font(12, true); g.fillStyle = ACCENT; g.fillText(r.cells[0], M, y + 12); y += 16 + 4; }
+        else if (r.style === "text") { ensure(16); font(10, false); g.fillText(r.cells[0], M, y + 11); y += 16; }
         else y += 13;
       });
       flush();
@@ -744,6 +746,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       flush();
       if (r.style === "title") body += para(r.cells[0], { b: true, sz: 32 }, 120);
       else if (r.style === "section") body += para(r.cells[0], { b: true, sz: 24, color: ACCENT }, 80);
+      else if (r.style === "text") body += para(r.cells[0], null, 40);
       else body += para("", null, 0);
     });
     flush();
@@ -1471,6 +1474,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var R = [];
       function row(style, cells) { R.push({ style: style, cells: cells || [] }); }
       row("title", ["Řezání trubek"]);
+      row("text", ["Materiál: " + (document.getElementById("matAlu").checked ? "hliníková trubka Ø 48,3 mm, tloušťka stěny 4,00 mm" : "ocelová lešenářská trubka Ø 48,3 mm, tloušťka stěny 4,05 mm")]);
       row();
       // interní verze: počty jsou už v Ceně a v Přehledu délek, takže samostatné Množství odpadá
       if (price === null) {
