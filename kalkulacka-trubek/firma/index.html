@@ -218,8 +218,6 @@ button.primary.busy { cursor: progress; background: var(--signal-hover); }
 .offcuts th, .offcuts td { padding: 3px 12px; }
 .offcuts th { font-size: 12px; }
 .offcuts .c-qty { width: 70px; }
-/* interní verze: v přehledu délek na stránce bez sloupce Celková délka */
-[data-firma] .overview thead th:nth-child(3), [data-firma] .overview tbody td:nth-child(3), [data-firma] .overview tfoot tr:not(.sum-label) td:nth-child(3) { display: none; }
 [data-firma] .toprow:not(.has-answer) { display: none; }
 #answer:empty { display: none; }
 @media (max-width: 640px) { .toprow, [data-firma] .toprow { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
@@ -1364,7 +1362,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     }
     var tw = el("div", "tablewrap");
     var table = el("table");
-    table.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"c-len\">Délka</th><th class=\"n\">Celková délka</th></tr></thead>";
+    // interní verze: délka vlevo, počet vpravo, součet v jednom řádku – tabulka vyplní celou šířku
+    if (FIRMA) table.innerHTML = "<thead><tr><th>Délka</th><th class=\"n\">Počet</th></tr></thead>";
+    else table.innerHTML = "<thead><tr><th class=\"c-qty\">Počet</th><th class=\"c-len\">Délka</th><th class=\"n\">Celková délka</th></tr></thead>";
     var tb = el("tbody");
     demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (d) {
       var tr = el("tr");
@@ -1372,19 +1372,26 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var sw = el("span", "sw");
       sw.style.background = colors[d.len];
       td.append(sw, document.createTextNode(lenTxt(d.len)));
-      tr.append(el("td", "mono c-qty", d.qty + " ks"), td, el("td", "n mono", lenTxt(d.len * d.qty)));
+      if (FIRMA) tr.append(td, el("td", "n mono", d.qty + " ks"));
+      else tr.append(el("td", "mono c-qty", d.qty + " ks"), td, el("td", "n mono", lenTxt(d.len * d.qty)));
       tb.append(tr);
     });
     table.append(tb);
     var tf = el("tfoot");
-    var ltr = el("tr", "sum-label");
-    var ltd = el("td", null, "Celkem kusů");
-    ltd.colSpan = 3;
-    ltr.append(ltd);
-    tf.append(ltr);
-    var ftr = el("tr");
-    ftr.append(el("td", "mono c-qty", totalPieces + " ks"), el("td"), el("td", "n mono", lenTxt(totalLen)));
-    tf.append(ftr);
+    if (FIRMA) {
+      var str = el("tr");
+      str.append(el("td", null, "Celkem kusů"), el("td", "n mono", totalPieces + " ks"));
+      tf.append(str);
+    } else {
+      var ltr = el("tr", "sum-label");
+      var ltd = el("td", null, "Celkem kusů");
+      ltd.colSpan = 3;
+      ltr.append(ltd);
+      tf.append(ltr);
+      var ftr = el("tr");
+      ftr.append(el("td", "mono c-qty", totalPieces + " ks"), el("td"), el("td", "n mono", lenTxt(totalLen)));
+      tf.append(ftr);
+    }
     table.append(tf);
     tw.append(table);
     tp.append(tw);
