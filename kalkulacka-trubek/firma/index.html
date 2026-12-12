@@ -534,6 +534,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 #histOpen .badge { padding: 1px 7px; font-size: 12px; font-weight: 700; color: #fff; background: var(--teal); border-radius: 10px; }
 #histOpen .badge:empty { display: none; }
 /* Zákazník a Historie na jednom řádku */
+.bulk-units { margin-bottom: 12px; max-width: 240px; }
+.bulk-dlg #bulkUnitNote { display: none !important; } /* jednotku ukazuje přepínač */
 .note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .note-head .label { margin-bottom: 0; }
 [data-firma] #form .note-head #histOpen { min-height: 30px; padding: 0 10px; font-size: 13px; }
@@ -2068,6 +2070,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var rows = readRows();
     unit = u;
     document.getElementById(u === "cm" ? "unitCm" : "unitMm").checked = true;
+    var bUnit = document.getElementById(u === "cm" ? "bulkCm" : "bulkMm"); if (bUnit) bUnit.checked = true;
     var filled = rows.some(function (r) { return isFinite(r[0]) || isFinite(r[1]); });
     if (filled) setRows(rows.map(function (r) { return [isFinite(r[0]) ? r[0] : "", isFinite(r[1]) ? r[1] : ""]; }));
     Array.prototype.forEach.call(rowsEl.querySelectorAll(".unit"), function (w) { w.setAttribute("data-u", unit); });
@@ -2410,6 +2413,16 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     // nadpis okna už říká „Vložit seznam“, u pole zůstane jen poznámka o jednotkách
     var bl = bulkBox.querySelector("label");
     if (bl.firstChild && bl.firstChild.nodeType === 3) bl.firstChild.textContent = "";
+    // přepínač cm / mm přímo v okně, propojený s přepínačem jednotek v zadání
+    var bu = el("fieldset", "seg-choice units bulk-units");
+    bu.innerHTML = '<legend class="label">Jednotky délky</legend><div class="choices">' +
+      '<label><input type="radio" name="bulkUnit" id="bulkCm" value="cm"><span>cm</span></label>' +
+      '<label><input type="radio" name="bulkUnit" id="bulkMm" value="mm"><span>mm</span></label></div>';
+    bulkBox.prepend(bu);
+    document.getElementById(cm() ? "bulkCm" : "bulkMm").checked = true;
+    ["bulkMm", "bulkCm"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", function () { setUnit(id === "bulkCm" ? "cm" : "mm"); save(); });
+    });
     bulkBox.querySelector("textarea").addEventListener("input", function () { dErr.hidden = true; });
     var applyB = document.getElementById("bulkApply");
     applyB.classList.add("primary");
