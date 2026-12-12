@@ -1764,7 +1764,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       btn("Stáhnout PDF", "pdf", function (b) {
         buildPdf(sheetRows(), [24, 14, 16, 16], FIRMA, function (blob) { download(blob, "pdf"); });
       });
-      btn("Stáhnout Word", "word", function () {
+      // interní verze tlačítko Stáhnout Word nemá
+      if (!FIRMA) btn("Stáhnout Word", "word", function () {
         download(new Blob([buildDocx(sheetRows(), [24, 14, 16, 16], FIRMA)],
           { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), "docx");
       });
