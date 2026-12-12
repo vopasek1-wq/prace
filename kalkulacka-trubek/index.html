@@ -834,10 +834,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         if (r.style === "head" || r.style === "body" || r.style === "total") { table.push(r); return; }
         flush();
         g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillStyle = INK;
-        if (r.style === "title") { ensure(28); font(16, true); g.fillText(r.cells[0], M, y + 16); y += 22 + 6; }
+        if (r.style === "title") { ensure(28); font(16, true); g.fillText(r.cells[0], M, y + 16); y += 22 + 2; }
         else if (r.style === "section") { ensure(40); font(12, true); g.fillStyle = ACCENT; g.fillText(r.cells[0], M, y + 12); y += 16 + 4; }
         else if (r.style === "text") { ensure(16); font(10, false); g.fillText(r.cells[0], M, y + 11); y += 16; }
-        else y += 13;
+        else y += 8; // mezera mezi sekcemi
       });
       flush();
       done(pdfFromCanvases(pages));
