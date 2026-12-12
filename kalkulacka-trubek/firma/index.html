@@ -333,8 +333,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .out-actions button.plan-btn { background: var(--teal); border-color: var(--teal); color: #fff; }
 .out-actions button.plan-btn:hover { background: #105b6d; border-color: #105b6d; color: #fff; }
 /* interní verze: tlačítka ve vlastním rámečku pod souhrnem */
-[data-firma] #outBar { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-[data-firma] #outBar button { width: 100%; }
+[data-firma] #outBar button { flex: 1 1 auto; } /* tlačítka vyplní celou řadu */
+[data-firma] #outBar button.pdf { min-width: 90px; }
 [data-firma] .out-actions { justify-content: flex-start; padding: 14px 16px; background: var(--paper); border: 1px solid var(--rule); border-left: 4px solid var(--teal); border-radius: 2px; }
 /* na mobilu tlačítka v mřížce po dvou přes celou šířku */
 @media (max-width: 600px) { .out-actions { display: grid; grid-template-columns: 1fr 1fr; } .out-actions button { width: 100%; padding: 0 8px; } .out-actions button:last-child:nth-child(odd) { grid-column: 1 / -1; } }
@@ -1864,8 +1864,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         window.print();
       });
     }
-    // interní verze: tlačítka nahoře pod záhlavím s trubkou, ne až za dlouhým řezacím plánem
-    if (FIRMA) { out.id = "outBar"; document.querySelector(".workspace").before(out); }
+    // interní verze: tlačítka hned pod souhrnem a přehledem délek, ne až za dlouhým řezacím plánem
+    if (FIRMA) { out.id = "outBar"; resultsEl.prepend(out); }
     else resultsEl.append(out);
   }
 
