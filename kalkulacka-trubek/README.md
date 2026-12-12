@@ -32,8 +32,9 @@ v prohlížeči, nic se neinstaluje a funguje i bez internetu (písmo Open Sans 
 
 ## Jak se počítá
 
-Prořez 3 mm se počítá u každého řezu včetně řezu před zbytkem trubky. Kvůli toleranci ±5 mm se nikdy neřeže
-natěsno: na konci každé trubky zůstane rezerva aspoň 10 mm (`RESERVE`), takže využitelná délka je 5 990 mm.
+Prořez 3 mm se počítá u každého řezu včetně řezu před zbytkem trubky. Navenek se uvádí trubka 6000 mm,
+skutečná trubka má ale 6040 mm (`REAL_STOCK`, nikde se nezobrazuje); po odečtení rezervy 10 mm na toleranci
+(`RESERVE`) se dá využít až 6030 mm, takže se vejdou i kusy na celou jmenovitou délku.
 Rozložení hledá heuristika (knapsack, First Fit Decreasing, náhodná pořadí, LP nad vzory řezu) a přesné hledání
 ho ověří jako optimum. Když to hned nejde, běží na pozadí až 30 s důkladné ověření (LP odhad zbytku a duální ceny
 ořezávají větve); ověřeno proti nezávislému přesnému řešiči (SCIP) na stovkách náhodných zadání.

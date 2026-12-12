@@ -542,7 +542,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   <header class="masthead">
     <div class="title">
       <h1>Řezání trubek na míru</h1>
-    <p class="note" id="note">Ocelové lešenářské trubky řežeme z originální délky 6000 mm s ohledem na minimální prořez a odpad. Prořez činí 3 mm, tolerance ±5 mm, rezerva 10 mm na trubku.</p>
+    <p class="note" id="note">Ocelové lešenářské trubky řežeme z originální délky 6000 mm s ohledem na minimální prořez a odpad. Prořez činí 3 mm, tolerance ±5 mm.</p>
     </div>
     <svg class="drawing" id="cross" viewBox="0 18 600 166" role="img" aria-label="Trubka Ø 48,3 mm, délka 6 000 mm: bokorys a průřez">
       <!-- osy -->
@@ -686,7 +686,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   };
   var KERF = 3; // prořez pilou v mm, pevně daný
   var STOCK = 6000; // délka trubky v mm, pevně daná
-  var RESERVE = 10; // rezerva na trubku v mm: kvůli toleranci ±5 mm se nikdy neřeže úplně natěsno
+  // Skutečná trubka má 6040 mm (nikde se neuvádí, navenek je trubka 6000 mm). Z toho 10 mm je rezerva
+  // kvůli toleranci ±5 mm, takže se dá využít až 6030 mm: o 30 mm víc, než je jmenovitá délka.
+  var REAL_STOCK = 6040, RESERVE = 10, EXTRA = REAL_STOCK - RESERVE - STOCK;
   var OUTER_D = 48.3; // vnější průměr trubky v mm
   var WALL_STEEL = 4.05, WALL_ALU = 4.0; // tloušťka stěny v mm
   // hmotnost na metr podle movitech.cz: hliník 8,4 kg na 6 m trubku (Scafom-rux 00959),
@@ -1057,13 +1059,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   /* ---------- Solver ----------
      Každý kus spotřebuje (délka + prořez). Protože za posledním kusem se
      prořez nepočítá, má trubka efektivní kapacitu (délka trubky + prořez). */
-  function solve(stock, kerf, demand, deepMs, reserve) {
-    // reserve: rezerva na trubku v mm (na konci trubky vždy zůstane aspoň tolik, kvůli toleranci)
+  function solve(stock, kerf, demand, deepMs, extra) {
+    // extra: o kolik mm víc než jmenovitá délka trubky se dá skutečně využít (skutečná délka minus rezerva)
     // deepMs: důkladné ověření optima – přesné hledání bez limitu kroků, jen s časovým limitem (běží na pozadí)
     var deadline = deepMs ? Date.now() + deepMs : 0;
     // demand: [{len, qty}], délky v mm; počítáme v desetinách mm
     var S = 10;
-    var cap = Math.round((stock - (reserve || 0) + kerf) * S);
+    var cap = Math.round((stock + (extra || 0) + kerf) * S);
     var types = demand.map(function (d) {
       return { len: d.len, qty: d.qty, w: Math.round((d.len + kerf) * S) };
     });
@@ -1616,7 +1618,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     // text plánu pro kopírování
     function planLines() {
       var spec = document.getElementById("matAlu").checked ? "Hliníková trubka Ø 48,3 mm, tloušťka stěny 4,00 mm" : "Ocelová lešenářská trubka Ø 48,3 mm, tloušťka stěny 4,05 mm";
-      var lines = [spec, "Prořez " + lenTxt(kerf) + ", délka trubky " + lenTxt(stock) + ", rezerva " + lenTxt(RESERVE) + " na trubku", ""];
+      var lines = [spec, "Prořez " + lenTxt(kerf) + ", délka trubky " + lenTxt(stock), ""];
       lines.push("Celkem je potřeba " + bars.length + " trubek.");
       lines.push("Požadované kusy: " + totalPieces + " ks, počet řezů celkem: " + totalCuts + ", celkový zbytek materiálu: " + lenTxt(totalRest));
       if (price !== null) lines.push("Cena za řezy celkem: " + kc(totalCuts * price) + " (" + totalCuts + " × " + kc(price) + ")");
@@ -1788,7 +1790,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var l = rows[i][0], q = rows[i][1];
       if (!isFinite(l) && !isFinite(q)) continue;
       if (!(l > 0) || !(q > 0)) return fail("Řádek " + (i + 1) + ": vyplň délku i počet kusů.");
-      if (l > stock - RESERVE) return fail("Kus " + lenTxt(l) + " je delší než využitelná délka trubky " + lenTxt(stock - RESERVE) + " (rezerva " + lenTxt(RESERVE) + ").");
+      if (l > stock) return fail("Kus " + lenTxt(l) + " je delší než trubka " + lenTxt(stock) + ".");
       if (!(l in agg)) { agg[l] = 0; order.push(l); }
       agg[l] += q;
     }
@@ -1875,7 +1877,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         URL.revokeObjectURL(url);
       } catch (e) { workerOk = false; worker = null; }
     }
-    if (!worker) { if (!deepMs) done(solve(stock, kerf, demand, 0, RESERVE)); return; }
+    if (!worker) { if (!deepMs) done(solve(stock, kerf, demand, 0, EXTRA)); return; }
     var w = worker;
     if (!deepMs) setBusy(true);
     w.onmessage = function (e) {
@@ -1889,9 +1891,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       w.terminate(); if (worker === w) worker = null;
       workerOk = false;
       if (id !== job || deepMs) return;
-      setBusy(false); done(solve(stock, kerf, demand, 0, RESERVE));
+      setBusy(false); done(solve(stock, kerf, demand, 0, EXTRA));
     };
-    w.postMessage([stock, kerf, demand, deepMs || 0, RESERVE]);
+    w.postMessage([stock, kerf, demand, deepMs || 0, EXTRA]);
   }
   // na úzkém displeji je výsledek pod zadáním, proto se k němu po výpočtu posune stránka
   function revealResults() {
@@ -2124,7 +2126,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   function matDesc() {
     var druh = document.getElementById("matAlu").checked ? "Hliníkové" : "Ocelové lešenářské";
     var nb = "\u00a0" + unit;
-    return druh + " trubky řežeme z originální délky " + lenNum(STOCK).replace(/\s/g, "") + nb + " s ohledem na minimální prořez a odpad. Prořez činí " + lenNum(KERF) + nb + ", tolerance ±" + lenNum(5) + nb + ", rezerva " + lenNum(RESERVE) + nb + " na trubku.";
+    return druh + " trubky řežeme z originální délky " + lenNum(STOCK).replace(/\s/g, "") + nb + " s ohledem na minimální prořez a odpad. Prořez činí " + lenNum(KERF) + nb + ", tolerance ±" + lenNum(5) + nb + ".";
   }
   // záhlaví: popis, parametry a průřez trubky podle zvoleného materiálu
 
