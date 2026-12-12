@@ -15,11 +15,12 @@ const STOCK = 6000, KERF = 3;
 const demand = (...pairs) => pairs.map(([len, qty]) => ({ len, qty }));
 const bars = (...pairs) => solve(STOCK, KERF, demand(...pairs)).bars.length;
 
-test("rezerva 10 mm: tři kusy po 1998 mm se natěsno nevejdou na jednu trubku", () => {
-  assert.equal(solve(STOCK, KERF, demand([1998, 3])).bars.length, 1);
-  const r = solve(STOCK, KERF, demand([1998, 3]), 0, 10);
-  assert.equal(r.bars.length, 2);
-  r.bars.forEach((b) => assert.ok(b.rest >= 10 - KERF, "na konci trubky zůstane rezerva"));
+test("skutečná trubka 6040 mm s rezervou 10 mm: využít se dá až 6030 mm", () => {
+  assert.equal(solve(STOCK, KERF, demand([3010, 2])).bars.length, 2);
+  assert.equal(solve(STOCK, KERF, demand([3010, 2]), 0, 30).bars.length, 1);
+  assert.equal(solve(STOCK, KERF, demand([3015, 2]), 0, 30).bars.length, 2);
+  assert.equal(solve(STOCK, KERF, demand([1496, 4]), 0, 30).bars.length, 1);
+  assert.equal(solve(STOCK, KERF, demand([6000, 1]), 0, 30).bars[0].rest, 0);
 });
 
 test("důkladné ověření najde a ověří 17 trubek tam, kde rychlý výpočet dá 18", () => {
