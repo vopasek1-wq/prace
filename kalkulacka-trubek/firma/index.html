@@ -384,7 +384,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   [data-firma] body.printing-summary .toprow { display: block; }
   [data-firma] body.printing-summary .toprow > * { margin-bottom: 8px; break-inside: avoid; }
   /* kompaktní tisk souhrnu: bez poznámky „Nejmenší možný počet trubek“, menší okraje a řádky */
-  [data-firma] body.printing-summary .proof { display: none; }
+  [data-firma] body.printing-summary .proof, .pbadge { display: none !important; }
   [data-firma] body.printing-summary .print-head { margin-bottom: 10px; }
   [data-firma] body.printing-summary .answer { padding: 10px 14px 0; }
   [data-firma] body.printing-summary .answer .pieces { margin: 0 -14px; padding: 4px 14px 10px; }
@@ -505,6 +505,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] #clear { color: var(--danger); }
 /* ověření optima: zeleně když je počet trubek nejmenší možný, červeně když se to ověřit nepodařilo */
 [data-firma] .proof.ok { color: #2e7d32; }
+.pbadge { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; font-size: 12px; font-weight: 800; line-height: 1; color: #fff; vertical-align: 1px; cursor: help; box-sizing: border-box; }
+.pbadge.ok { background: #2e7d32; }
+.pbadge.bad { background: var(--danger); }
+.pbadge.wait { width: 14px; height: 14px; border: 2px solid var(--teal); border-right-color: transparent; background: none; animation: spin .8s linear infinite; }
 [data-firma] .proof.bad { color: var(--danger); }
 [data-firma] .proof.wait { color: var(--ink-soft); }
 .proof.wait .spin { display: inline-block; width: 11px; height: 11px; margin-right: 7px; vertical-align: -1px; border: 2px solid var(--teal); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
@@ -527,6 +531,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .bulk-dlg .actions button.primary { width: auto; min-height: 40px; padding: 0 20px; font-size: 14px; }
 .bulk-dlg .error { margin-top: 10px; }
 [data-firma] .overview .lenv { display: inline-block; min-width: 6.2em; text-align: right; }
+/* počet a délka těsně vedle sebe: úzký sloupec počtu, délka hned za ním */
+[data-firma] .overview th:first-child, [data-firma] .overview td:first-child { width: 1%; padding-right: 32px; white-space: nowrap; }
+[data-firma] .overview th.n, [data-firma] .overview td.n { text-align: left; }
+[data-firma] .overview .lenv { min-width: 4.6em; }
 /* interní verze: kompaktnější karty plánu řezání */
 [data-firma] .pat { padding: 8px 16px 6px 12px; }
 [data-firma] .plan { gap: 8px; }
@@ -1461,6 +1469,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       crow(null, "Materiál", "", aluM ? "Hliník" : "Ocel");
       calcT.lastChild.querySelector(".v").id = "calcMat"; // přepnutí materiálu ho přepíše bez nového výpočtu
       crow(null, "Trubky k nařezání", "", bars.length + "\u00a0ks");
+      // ověření optima přímo u počtu trubek: zelená fajfka, červený vykřičník, během hledání točící se kolečko
+      var badge = el("span", "pbadge " + (res.verifying ? "wait" : res.proven ? "ok" : "bad"), res.verifying ? "" : res.proven ? "\u2713" : "!");
+      badge.title = res.verifying ? "Hledám řešení s méně trubkami…" : res.proven ? "Nejmenší možný počet trubek (ověřeno)" : "Optimum se nepodařilo ověřit – možná jde nařezat i z méně trubek";
+      badge.setAttribute("aria-label", badge.title);
+      calcT.lastChild.querySelector(".v").prepend(badge);
       crow(null, "Počet řezů", "", String(totalCuts));
       // hmotnost celých trubek: zákazník dostane i odřezky
       crow(null, "Hmotnost", bars.length + " × " + lenTxt(STOCK), tubesKg(bars.length));
@@ -1474,7 +1487,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     }
     clearInterval(proofTimer);
     if (res.verifying) pieces.append(proofWait());
-    else pieces.append(el("small", "proof " + (res.proven ? "ok" : "bad"), res.proven ? "Nejmenší možný počet trubek (ověřeno)" : "Optimum se nepodařilo ověřit"));
+    // ověřený výsledek ve firemní verzi ukazuje jen fajfka u počtu trubek, neověřený má navíc varování
+    else if (!(price !== null && res.proven)) pieces.append(el("small", "proof " + (res.proven ? "ok" : "bad"), res.proven ? "Nejmenší možný počet trubek (ověřeno)" : "Optimum se nepodařilo ověřit"));
     answer.append(pieces);
     document.getElementById("toprow").classList.add("has-answer");
 
@@ -1662,6 +1676,28 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       });
       return lines;
     }
+    // text výsledku pro zákazníka: čte vykreslený souhrn, takže sedí i po přepnutí materiálu nebo změně ceny
+    function resultLines() {
+      var lines = [];
+      var who = document.getElementById("calcNote").value.trim();
+      if (who) lines.push("Zákazník: " + who, "");
+      var alu = document.getElementById("matAlu").checked;
+      lines.push(alu ? "Hliníková trubka Ø 48,3 mm, tloušťka stěny 4,00 mm" : "Ocelová lešenářská trubka Ø 48,3 mm, tloušťka stěny 4,05 mm", "");
+      answer.querySelectorAll(".calc-row").forEach(function (r) {
+        var k = r.querySelector(".k").textContent, f = r.querySelector(".f").textContent;
+        var v = r.querySelector(".v").cloneNode(true);
+        v.querySelectorAll(".pbadge").forEach(function (x) { x.remove(); });
+        if (k === "Materiál" || k === "Hmotnost") f = "";
+        if (k === "Celkem") lines.push("");
+        lines.push(k + ": " + (f ? f + " = " : "") + v.textContent.trim());
+      });
+      lines.push("", "Kusy:");
+      demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (d) {
+        lines.push(d.qty + " ks × " + lenTxt(d.len));
+      });
+      lines.push("Celkem " + totalPieces + " ks");
+      return lines;
+    }
     // řádky tabulky pro PDF a Word: styl řádku (title / section / head / total) a buňky (číslo zůstane číslem)
     function sheetRows() {
       // čísla nesou jednotku ve formátu buňky, takže zůstávají čísly a dá se s nimi počítat
@@ -1713,6 +1749,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     }
     // interní verze tlačítko Kopírovat plán nemá
     if (!FIRMA) btn("Kopírovat plán", null, function (b) { copyText(planLines().join("\n"), b); });
+    // interní verze: shrnutí výsledku jako text do e-mailu nebo zprávy zákazníkovi
+    else btn("Kopírovat výsledek", null, function (b) { copyText(resultLines().join("\n"), b); });
     if (!embedded) {
       btn("Kopírovat odkaz", null, function (b) { copyText(shareUrl(), b); });
       function download(blob, ext) {
