@@ -1797,7 +1797,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         window.print();
       });
     }
-    resultsEl.append(out);
+    // interní verze: tlačítka hned pod souhrnem a přehledem délek, ne až za dlouhým řezacím plánem
+    if (FIRMA) resultsEl.prepend(out); else resultsEl.append(out);
   }
 
   // zkopíruje text do schránky a na tlačítku na chvíli ukáže výsledek
