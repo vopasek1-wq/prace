@@ -1589,7 +1589,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       tp.classList.add("in-top");
       // v tisku Řezací plán je místo nadpisu „Přehled délek“ počet trubek k nařezání
       var ovH = el("div", "calc-h"), ovPlan = el("span", "ov-plan");
-      ovPlan.append((document.getElementById("matAlu").checked ? "Hliníkové" : "Ocelové") + " trubky k nařezání: " + bars.length + "\u00a0ks");
+      ovPlan.append((document.getElementById("matAlu").checked ? "Hliníkové" : "Ocelové") + " trubky: " + bars.length + "\u00a0ks");
       ovH.append(el("span", "ov-t", "Přehled délek"), ovPlan);
       tp.append(ovH);
     } else {
@@ -2286,6 +2286,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     document.getElementById("specMat").textContent = alu ? "Hliník" : "Ocel";
     var cm = document.getElementById("calcMat");
     if (cm) cm.textContent = alu ? "Hliník" : "Ocel";
+    var op = document.querySelector(".ov-plan"); // nadpis tisku řezacího plánu
+    if (op) op.textContent = op.textContent.replace(/^\S+/, alu ? "Hliníkové" : "Ocelové");
     document.getElementById("specWall").textContent = wallText + "\u00a0mm";
     // odkaz na stránku zvolené trubky na movitech.cz
     document.getElementById("specMatLink").setAttribute("href", MATERIAL_URL[alu ? "alu" : "steel"]);
