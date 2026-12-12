@@ -331,6 +331,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .out-actions button.word:hover { background: #1e3f73; border-color: #1e3f73; color: #fff; }
 .out-actions button.plan-btn { background: var(--teal); border-color: var(--teal); color: #fff; }
 .out-actions button.plan-btn:hover { background: #105b6d; border-color: #105b6d; color: #fff; }
+/* interní verze: tlačítka ve vlastním rámečku pod souhrnem */
+[data-firma] .out-actions { justify-content: flex-start; padding: 14px 16px; background: var(--paper); border: 1px solid var(--rule); border-left: 4px solid var(--teal); border-radius: 2px; }
 /* na mobilu tlačítka v mřížce po dvou přes celou šířku */
 @media (max-width: 600px) { .out-actions { display: grid; grid-template-columns: 1fr 1fr; } .out-actions button { width: 100%; padding: 0 8px; } .out-actions button:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
@@ -1838,6 +1840,18 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
           if (!ocDlg) ocDlg = makeDlg("ocDlg", "oc-dlg", "Zbytky");
           while (ocDlg.children.length > 1) ocDlg.lastChild.remove();
           ocDlg.append(oc.querySelector(".tablewrap").cloneNode(true));
+          // seznam zbytků jako text do schránky
+          var ocAct = el("div", "actions"), ocCopy = el("button", "primary", "Kopírovat");
+          ocCopy.type = "button";
+          ocCopy.style.marginTop = "12px";
+          ocCopy.addEventListener("click", function () {
+            var t = ["Zbytky trubek po nařezání:"];
+            restList.forEach(function (r) { t.push(restMap[r] + " ks × " + lenTxt(r)); });
+            t.push("Celkem " + restCount + " ks");
+            copyText(t.join("\n"), ocCopy);
+          });
+          ocAct.append(ocCopy);
+          ocDlg.append(ocAct);
           ocDlg.showModal();
           return;
         }
