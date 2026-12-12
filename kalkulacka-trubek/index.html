@@ -532,6 +532,12 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 #histOpen { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 #histOpen .badge { padding: 1px 7px; font-size: 12px; font-weight: 700; color: #fff; background: var(--teal); border-radius: 10px; }
 #histOpen .badge:empty { display: none; }
+/* Zákazník a Historie na jednom řádku */
+.note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.note-head .label { margin-bottom: 0; }
+[data-firma] #form .note-head #histOpen { min-height: 30px; padding: 0 10px; font-size: 13px; }
+/* bez Historie zůstanou dole tři tlačítka: Vložit seznam přes celou šířku */
+[data-firma] #form .pieces + .actions #bulkOpen:last-child { grid-column: 1 / -1; }
 .bulk-dlg .bulk { padding-top: 0; border-top: 0; gap: 8px; }
 /* v okně má pole pevnou výšku a delší seznam se posouvá, okno nemění velikost */
 .bulk-dlg .bulk textarea { height: 260px !important; min-height: 0; overflow-y: auto; }
@@ -2439,7 +2445,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       histDlg.showModal();
       document.getElementById("histSearch").focus();
     });
-    document.getElementById("clear").after(openB, histB);
+    document.getElementById("clear").after(openB);
+    // Historie vpravo na řádku s nadpisem Zákazník
+    var noteLab = document.querySelector('label[for="calcNote"]'), noteHead = el("div", "note-head");
+    noteLab.before(noteHead);
+    noteHead.append(noteLab, histB);
     historyRender();
   }
   // Nářezy se zalamují po položkách: první řádek je vedle násobku, zbytek pod ním.
