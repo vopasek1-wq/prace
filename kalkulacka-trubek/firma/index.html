@@ -327,7 +327,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .out-actions button.word:hover { background: #1e3f73; border-color: #1e3f73; color: #fff; }
 .out-actions button.plan-btn { background: var(--teal); border-color: var(--teal); color: #fff; }
 .out-actions button.plan-btn:hover { background: #105b6d; border-color: #105b6d; color: #fff; }
-.out-actions button.primary { width: auto; min-height: 44px; font-size: 14px; padding: 0 24px; }
 /* na mobilu tlačítka v mřížce po dvou přes celou šířku */
 @media (max-width: 600px) { .out-actions { display: grid; grid-template-columns: 1fr 1fr; } .out-actions button { width: 100%; padding: 0 8px; } .out-actions button:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
@@ -1305,6 +1304,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var nT = types.length, pats = [], budget = deadline ? Infinity : 300000, steps = 0, aborted = false;
       (function gen(i, capLeft, cur) {
         if (pats.length > (deadline ? 200000 : 4000)) { aborted = true; return; }
+        // důkladné ověření: i výčet vzorů a jejich třídění hlídá časový limit
+        if (deadline && (++steps & 4095) === 0 && Date.now() > deadline) { aborted = true; return; }
         if (i === nT) { if (cur.some(Boolean)) pats.push(cur.slice()); return; }
         for (var k = Math.min(types[i].qty, Math.floor(capLeft / types[i].w)); k >= 0; k--) {
           cur[i] = k; gen(i + 1, capLeft - k * types[i].w, cur);
@@ -1312,9 +1313,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         cur[i] = 0;
       })(0, cap, new Array(nT).fill(0));
       if (aborted) return {};
-      pats = pats.filter(function (p) {
+      pats = pats.filter(function (p, pi) {
+        if (aborted || (deadline && (pi & 255) === 0 && Date.now() > deadline)) { aborted = true; return false; }
         return !pats.some(function (q) { return q !== p && q.every(function (v, j) { return v >= p[j]; }) && q.some(function (v, j) { return v > p[j]; }); });
       });
+      if (aborted) return {};
       var memo = new Map();
       function can(rem, k) {
         if (rem.every(function (r) { return r === 0; })) return [];
@@ -1663,7 +1666,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         row("body", ["Počet řezů", totalCuts]);
       } else {
         row("section", ["Cena"]);
-        row("head", ["Položka", R0("Množství"), R0("Cena za kus"), R0("Částka")]);
+        row("head", ["Položka", R0("Množství"), R0("Cena za kus"), R0("Cena")]);
         row("body", ["Počet řezů", totalCuts, K(price), K(totalCuts * price)]);
         if (pprice !== null) row("body", ["Počet trubek", ks(bars.length), K(pprice), K(bars.length * pprice)]);
         row("total", ["Celkem", "", "", K(totalCuts * price + (pprice !== null ? bars.length * pprice : 0))]);
