@@ -404,6 +404,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   [data-firma] body.printing-summary .overview { padding: 10px 14px; }
   [data-firma] body.printing-summary .overview .calc-h { margin: 0 0 6px; }
   [data-firma] body.printing-summary .overview th, [data-firma] body.printing-summary .overview td { padding: 4px 10px; font-size: 13px; }
+  [data-firma] body.printing-summary .tablewrap.split .ov-sum { padding: 4px 10px; font-size: 13px; }
   body.printing-plan .results { display: flex; flex-direction: column; }
   body.printing-plan .results .overview { order: -1; }
   [data-firma] body.printing-plan .overview .ov-t { display: none; }
@@ -539,6 +540,16 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] .overview th:first-child, [data-firma] .overview td:first-child { width: 1%; padding-right: 32px; white-space: nowrap; }
 [data-firma] .overview th.n, [data-firma] .overview td.n { text-align: left; }
 [data-firma] .overview .lenv { min-width: 4.6em; }
+/* dlouhý přehled délek: na obrazovce jedna tabulka pod sebou, v tisku dva sloupce vedle sebe */
+.tablewrap.split > table + table thead { display: none; }
+.tablewrap.split .ov-sum { padding: 10px 14px; font-weight: 700; }
+@media print {
+  .tablewrap.split { display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .tablewrap.split > table { flex: 1 1 0; width: auto; }
+  .tablewrap.split > table + table { border-left: 1px solid var(--rule); }
+  .tablewrap.split > table + table thead { display: table-header-group; }
+  .tablewrap.split .ov-sum { flex-basis: 100%; border-top: 1px solid var(--rule); margin-top: -1px; }
+}
 /* interní verze: kompaktnější karty plánu řezání */
 [data-firma] .pat { padding: 8px 16px 6px 12px; }
 [data-firma] .plan { gap: 8px; }
@@ -1619,6 +1630,18 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     }
     table.append(tf);
     tw.append(table);
+    // interní verze: při víc než 12 délkách se v tisku ukážou dvě tabulky vedle sebe, součet pod nimi
+    var SPLIT_AT = 12;
+    if (FIRMA && demand.length > SPLIT_AT) {
+      var rowsAll = Array.prototype.slice.call(tb.children), half = Math.ceil(rowsAll.length / 2);
+      var t2 = el("table"), tb2 = el("tbody");
+      t2.innerHTML = table.querySelector("thead").outerHTML;
+      rowsAll.slice(half).forEach(function (r) { tb2.append(r); });
+      t2.append(tb2);
+      tf.remove();
+      tw.classList.add("split");
+      tw.append(t2, el("div", "ov-sum mono", "Celkem " + totalPieces + " ks"));
+    }
     tp.append(tw);
     if (topOverview) document.getElementById("toprow").append(tp);
     else resultsEl.append(tp);
