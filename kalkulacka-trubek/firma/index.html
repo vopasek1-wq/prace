@@ -1757,11 +1757,12 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       row("section", ["Přehled délek"]);
       // počet je v prvním sloupci zarovnaný doleva, jako Položka v tabulce Cena
       function ksL(n) { var c = ks(n); c.left = true; return c; }
-      row("head", ["Počet", R0("Délka"), R0("Celková délka")]);
+      // interní verze: jen počet a délka, bez celkové délky (jako na stránce)
+      row("head", FIRMA ? ["Počet", R0("Délka")] : ["Počet", R0("Délka"), R0("Celková délka")]);
       demand.slice().sort(function (a, b) { return b.len - a.len; }).forEach(function (x) {
-        row("body", [ksL(x.qty), L(x.len), L(x.len * x.qty)]);
+        row("body", FIRMA ? [ksL(x.qty), L(x.len)] : [ksL(x.qty), L(x.len), L(x.len * x.qty)]);
       });
-      row("total", [ksL(totalPieces), "", L(totalLen)]);
+      row("total", FIRMA ? [ksL(totalPieces), ""] : [ksL(totalPieces), "", L(totalLen)]);
       return R;
     }
 
