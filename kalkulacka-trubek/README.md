@@ -32,8 +32,11 @@ v prohlížeči, nic se neinstaluje a funguje i bez internetu (písmo Open Sans 
 
 ## Jak se počítá
 
-Prořez 3 mm se počítá u každého řezu včetně řezu před zbytkem trubky. Rozložení hledá heuristika (knapsack,
-First Fit Decreasing, náhodná pořadí); u menších zadání ho úplné prohledávání ověří jako optimum.
+Prořez 3 mm se počítá u každého řezu včetně řezu před zbytkem trubky. Kvůli toleranci ±5 mm se nikdy neřeže
+natěsno: na konci každé trubky zůstane rezerva aspoň 10 mm (`RESERVE`), takže využitelná délka je 5 990 mm.
+Rozložení hledá heuristika (knapsack, First Fit Decreasing, náhodná pořadí, LP nad vzory řezu) a přesné hledání
+ho ověří jako optimum. Když to hned nejde, běží na pozadí až 30 s důkladné ověření (LP odhad zbytku a duální ceny
+ořezávají větve); ověřeno proti nezávislému přesnému řešiči (SCIP) na stovkách náhodných zadání.
 
 ## Testy
 
