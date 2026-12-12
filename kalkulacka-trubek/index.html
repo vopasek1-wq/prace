@@ -542,11 +542,20 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 /* dlouhý přehled délek: na obrazovce jedna tabulka pod sebou, v tisku dva sloupce vedle sebe */
 .tablewrap.split > table + table thead { display: none; }
 .tablewrap.split .ov-sum { padding: 10px 14px; font-weight: 700; }
+.tablewrap.collapsed .ov-more { display: none; }
+.tablewrap.collapsed > table + table { display: none; }
+.ov-toggle { display: block; width: 100%; min-height: 40px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: var(--panel); color: var(--teal); font-weight: 700; cursor: pointer; }
+.ov-toggle::after { content: " ▾"; }
+.ov-toggle[aria-expanded="true"]::after { content: " ▴"; }
+.ov-toggle:hover { background: #e8f1f4; }
 @media print {
   .tablewrap.split { display: flex; flex-wrap: wrap; align-items: flex-start; }
   .tablewrap.split > table { flex: 1 1 0; width: auto; }
   .tablewrap.split > table + table { border-left: 1px solid var(--rule); }
   .tablewrap.split > table + table thead { display: table-header-group; }
+  .tablewrap.collapsed .ov-more { display: table-row; }
+  .tablewrap.collapsed > table + table { display: table; }
+  .ov-toggle { display: none !important; }
   .tablewrap.split .ov-sum { flex-basis: 100%; border-top: 1px solid var(--rule); margin-top: -1px; }
 }
 /* interní verze: kompaktnější karty plánu řezání */
@@ -1640,6 +1649,21 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       tf.remove();
       tw.classList.add("split");
       tw.append(t2, el("div", "ov-sum mono", "Celkem " + totalPieces + " ks"));
+      // na obrazovce jen prvních 10 délek, zbytek po rozbalení (tisk ukazuje vždy všechny)
+      var SHOW = 10;
+      rowsAll.slice(SHOW).forEach(function (r) { r.classList.add("ov-more"); });
+      tw.classList.add("collapsed");
+      var more = el("button", "ov-toggle");
+      more.type = "button";
+      var moreTxt = "Zobrazit všech " + rowsAll.length + " délek";
+      more.textContent = moreTxt;
+      more.setAttribute("aria-expanded", "false");
+      more.addEventListener("click", function () {
+        var open = tw.classList.toggle("collapsed") === false;
+        more.textContent = open ? "Skrýt" : moreTxt;
+        more.setAttribute("aria-expanded", String(open));
+      });
+      tw.insertBefore(more, tw.querySelector(".ov-sum"));
     }
     tp.append(tw);
     if (topOverview) document.getElementById("toprow").append(tp);
