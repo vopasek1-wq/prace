@@ -542,7 +542,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   <header class="masthead">
     <div class="title">
       <h1>Řezání trubek na míru</h1>
-    <p class="note" id="note">Ocelové lešenářské trubky řežeme z originální délky 6000 mm s ohledem na minimální prořez a odpad. Prořez činí 3 mm, tolerance ±5 mm.</p>
+    <p class="note" id="note">Ocelové lešenářské trubky řežeme z originální délky 6000 mm s ohledem na minimální prořez a odpad. Prořez činí 3 mm, tolerance ±5 mm, rezerva 10 mm na trubku.</p>
     </div>
     <svg class="drawing" id="cross" viewBox="0 18 600 166" role="img" aria-label="Trubka Ø 48,3 mm, délka 6 000 mm: bokorys a průřez">
       <!-- osy -->
@@ -686,6 +686,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   };
   var KERF = 3; // prořez pilou v mm, pevně daný
   var STOCK = 6000; // délka trubky v mm, pevně daná
+  var RESERVE = 10; // rezerva na trubku v mm: kvůli toleranci ±5 mm se nikdy neřeže úplně natěsno
   var OUTER_D = 48.3; // vnější průměr trubky v mm
   var WALL_STEEL = 4.05, WALL_ALU = 4.0; // tloušťka stěny v mm
   // hmotnost na metr podle movitech.cz: hliník 8,4 kg na 6 m trubku (Scafom-rux 00959),
@@ -1056,12 +1057,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   /* ---------- Solver ----------
      Každý kus spotřebuje (délka + prořez). Protože za posledním kusem se
      prořez nepočítá, má trubka efektivní kapacitu (délka trubky + prořez). */
-  function solve(stock, kerf, demand, deepMs) {
+  function solve(stock, kerf, demand, deepMs, reserve) {
+    // reserve: rezerva na trubku v mm (na konci trubky vždy zůstane aspoň tolik, kvůli toleranci)
     // deepMs: důkladné ověření optima – přesné hledání bez limitu kroků, jen s časovým limitem (běží na pozadí)
     var deadline = deepMs ? Date.now() + deepMs : 0;
     // demand: [{len, qty}], délky v mm; počítáme v desetinách mm
     var S = 10;
-    var cap = Math.round((stock + kerf) * S);
+    var cap = Math.round((stock - (reserve || 0) + kerf) * S);
     var types = demand.map(function (d) {
       return { len: d.len, qty: d.qty, w: Math.round((d.len + kerf) * S) };
     });
@@ -1264,12 +1266,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         for (var j = items.length - 1; j >= 0; j--) if (take[j * (C + 1) + c2]) { a[items[j].t] += items[j].n; c2 -= items[j].w; }
         return { a: a, v: dp[C] };
       }
+      var conv = false;
       for (var iter = 0; iter < 3000; iter++) {
         var pi = new Array(m).fill(0);
         for (var r = 0; r < m; r++) { var cb = cols[basis[r]].cost; if (cb) for (var j2 = 0; j2 < m; j2++) pi[j2] += cb * Binv[r][j2]; }
         var enter = null, neg = pi.findIndex(function (v) { return v < -1e-9; });
         if (neg >= 0) { var e = new Array(m).fill(0); e[neg] = -1; enter = { a: e, cost: 0 }; }
-        else { var pr = price(pi); if (pr.v <= 1 + 1e-9) break; enter = { a: pr.a, cost: 1 }; }
+        else { var pr = price(pi); if (pr.v <= 1 + 1e-9) { conv = true; break; } enter = { a: pr.a, cost: 1 }; }
         var u = Binv.map(function (row) { return row.reduce(function (s, v, j) { return s + v * enter.a[j]; }, 0); });
         var out = -1, ratio = Infinity;
         for (var r2 = 0; r2 < m; r2++) if (u[r2] > 1e-9 && xB[r2] / u[r2] < ratio - 1e-12) { ratio = xB[r2] / u[r2]; out = r2; }
@@ -1291,7 +1294,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         if (c.cost && xB[r] > 1e-9) { value += xB[r]; res.push({ a: c.a, x: xB[r] }); }
       });
       res.sort(function (p, q) { return (q.x % 1) - (p.x % 1); });
-      return { value: value, cols: res };
+      // pi: duální ceny kusů (jen když výpočet doběhl do optima) – pro odhad v přesném hledání
+      return { value: value, cols: res, pi: conv ? pi : null };
     }
 
     function exactSearch(n, demandVec, lo) {
@@ -1313,16 +1317,41 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         if (rem.every(function (r) { return r === 0; })) return [];
         if (k === 0 || aborted) return null;
         if (--budget < 0) { aborted = true; return null; }
-        if (deadline && (++steps & 8191) === 0 && Date.now() > deadline) { aborted = true; return null; }
+        if (deadline && (++steps & 255) === 0 && Date.now() > deadline) { aborted = true; return null; }
         var need = rem.reduce(function (s, r, j) { return s + r * types[j].w; }, 0);
         if (need > k * cap) return null;
         var key = rem.join(",") + "/" + k;
         if (memo.has(key)) return null;
         var i = rem.findIndex(function (r) { return r > 0; });
-        for (var pi = 0; pi < pats.length; pi++) {
-          var p = pats[pi];
+        var order = pats, dual = null, slack = 0;
+        if (deadline && k > 1) {
+          // důkladné ověření (LP nad zbytkem):
+          // - když LP odhad zbytku přesahuje k trubek, větev nemá řešení;
+          // - každá trubka v řešení s k trubkami "plýtvá" vůči duálním cenám nejvýše o k − LP,
+          //   takže vzory s větší ztrátou se vůbec nezkoušejí;
+          // - vzory z LP řešení se zkoušejí jako první, celočíselné LP řešení je rovnou výsledek
+          var lpN = columnGeneration(rem);
+          if (lpN) {
+            if (Math.ceil(lpN.value - 1e-6) > k) { memo.set(key, true); return null; }
+            if (lpN.value <= k + 1e-6 && lpN.cols.every(function (c) { return Math.abs(c.x - Math.round(c.x)) < 1e-6; })) {
+              var whole = [], left = rem.slice();
+              lpN.cols.forEach(function (c) {
+                for (var t = 0; t < Math.round(c.x); t++) {
+                  var tk = left.map(function (r, j) { return Math.min(r, c.a[j]); });
+                  if (tk.some(Boolean)) { tk.forEach(function (v, j) { left[j] -= v; }); whole.push(tk); }
+                }
+              });
+              if (whole.length <= k && left.every(function (r) { return r === 0; })) return whole;
+            }
+            order = lpN.cols.slice().sort(function (p, q) { return q.x - p.x; }).map(function (c) { return c.a; }).concat(pats);
+            if (lpN.pi) { dual = lpN.pi; slack = k - lpN.value; }
+          }
+        }
+        for (var pi = 0; pi < order.length; pi++) {
+          var p = order[pi];
           if (!p[i]) continue;
           var take = rem.map(function (r, j) { return Math.min(r, p[j]); });
+          if (dual && 1 - take.reduce(function (s, v, j) { return s + v * dual[j]; }, 0) > slack + 1e-7) continue;
           var sub = can(rem.map(function (r, j) { return r - take[j]; }), k - 1);
           if (sub) { sub.push(take); return sub; }
         }
@@ -1587,7 +1616,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     // text plánu pro kopírování
     function planLines() {
       var spec = document.getElementById("matAlu").checked ? "Hliníková trubka Ø 48,3 mm, tloušťka stěny 4,00 mm" : "Ocelová lešenářská trubka Ø 48,3 mm, tloušťka stěny 4,05 mm";
-      var lines = [spec, "Prořez " + lenTxt(kerf) + ", délka trubky " + lenTxt(stock), ""];
+      var lines = [spec, "Prořez " + lenTxt(kerf) + ", délka trubky " + lenTxt(stock) + ", rezerva " + lenTxt(RESERVE) + " na trubku", ""];
       lines.push("Celkem je potřeba " + bars.length + " trubek.");
       lines.push("Požadované kusy: " + totalPieces + " ks, počet řezů celkem: " + totalCuts + ", celkový zbytek materiálu: " + lenTxt(totalRest));
       if (price !== null) lines.push("Cena za řezy celkem: " + kc(totalCuts * price) + " (" + totalCuts + " × " + kc(price) + ")");
@@ -1759,7 +1788,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var l = rows[i][0], q = rows[i][1];
       if (!isFinite(l) && !isFinite(q)) continue;
       if (!(l > 0) || !(q > 0)) return fail("Řádek " + (i + 1) + ": vyplň délku i počet kusů.");
-      if (l > stock) return fail("Kus " + lenTxt(l) + " je delší než trubka " + lenTxt(stock) + ".");
+      if (l > stock - RESERVE) return fail("Kus " + lenTxt(l) + " je delší než využitelná délka trubky " + lenTxt(stock - RESERVE) + " (rezerva " + lenTxt(RESERVE) + ").");
       if (!(l in agg)) { agg[l] = 0; order.push(l); }
       agg[l] += q;
     }
@@ -1840,13 +1869,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     deepKey = null;
     if (workerOk) {
       try {
-        var src = "var solve = " + solve.toString() + ";\nonmessage = function (e) { postMessage(solve(e.data[0], e.data[1], e.data[2], e.data[3])); };";
+        var src = "var solve = " + solve.toString() + ";\nonmessage = function (e) { postMessage(solve(e.data[0], e.data[1], e.data[2], e.data[3], e.data[4])); };";
         var url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
         worker = new Worker(url);
         URL.revokeObjectURL(url);
       } catch (e) { workerOk = false; worker = null; }
     }
-    if (!worker) { if (!deepMs) done(solve(stock, kerf, demand)); return; }
+    if (!worker) { if (!deepMs) done(solve(stock, kerf, demand, 0, RESERVE)); return; }
     var w = worker;
     if (!deepMs) setBusy(true);
     w.onmessage = function (e) {
@@ -1860,9 +1889,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       w.terminate(); if (worker === w) worker = null;
       workerOk = false;
       if (id !== job || deepMs) return;
-      setBusy(false); done(solve(stock, kerf, demand));
+      setBusy(false); done(solve(stock, kerf, demand, 0, RESERVE));
     };
-    w.postMessage([stock, kerf, demand, deepMs || 0]);
+    w.postMessage([stock, kerf, demand, deepMs || 0, RESERVE]);
   }
   // na úzkém displeji je výsledek pod zadáním, proto se k němu po výpočtu posune stránka
   function revealResults() {
@@ -2095,7 +2124,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   function matDesc() {
     var druh = document.getElementById("matAlu").checked ? "Hliníkové" : "Ocelové lešenářské";
     var nb = "\u00a0" + unit;
-    return druh + " trubky řežeme z originální délky " + lenNum(STOCK).replace(/\s/g, "") + nb + " s ohledem na minimální prořez a odpad. Prořez činí " + lenNum(KERF) + nb + ", tolerance ±" + lenNum(5) + nb + ".";
+    return druh + " trubky řežeme z originální délky " + lenNum(STOCK).replace(/\s/g, "") + nb + " s ohledem na minimální prořez a odpad. Prořez činí " + lenNum(KERF) + nb + ", tolerance ±" + lenNum(5) + nb + ", rezerva " + lenNum(RESERVE) + nb + " na trubku.";
   }
   // záhlaví: popis, parametry a průřez trubky podle zvoleného materiálu
 
