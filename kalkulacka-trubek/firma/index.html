@@ -826,8 +826,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         var n = Math.max.apply(null, table.map(function (r) { return r.cells.length; }));
         var cw = widths.slice(0, n).map(function (w) { return w * 7.5; });
         var RH = 17.5;
-        table.forEach(function (r, ri) {
-          ensure(RH);
+        var headRow = table[0].style === "head" ? table[0] : null;
+        function drawRow(r) {
           var x = M, fill = r.style === "head" ? "#e8eef1" : r.style === "total" ? "#d9f1f7" : null;
           for (var j = 0; j < n; j++) {
             if (fill) { g.fillStyle = fill; g.fillRect(x, y, cw[j], RH); }
@@ -841,6 +841,16 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
           }
           if (r.style === "total") { g.fillStyle = ACCENT; g.fillRect(M, y - 0.75, x - M, 1.5); }
           y += RH;
+        }
+        table.forEach(function (r, ri) {
+          // součet nesmí zůstat sám na nové stránce: poslední řádek před ním jde s ním
+          var next = table[ri + 1], need = next && next.style === "total" && ri === table.length - 2 ? 2 * RH : RH;
+          if (r.style === "head") need += RH; // záhlaví aspoň s jedním řádkem
+          var before = pages.length;
+          ensure(need);
+          // na nové stránce se záhlaví tabulky zopakuje
+          if (pages.length > before && headRow && r !== headRow) drawRow(headRow);
+          drawRow(r);
         });
         table = [];
       }
