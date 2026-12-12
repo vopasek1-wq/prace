@@ -534,8 +534,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 #histOpen .badge { padding: 1px 7px; font-size: 12px; font-weight: 700; color: #fff; background: var(--teal); border-radius: 10px; }
 #histOpen .badge:empty { display: none; }
 /* Zákazník a Historie na jednom řádku */
-.kpi.right.no-rest { justify-content: center; }
-.kpi.right.no-rest .val { color: #2e7d32; }
 .bulk-units { margin-bottom: 12px; max-width: 240px; }
 .bulk-dlg #bulkUnitNote { display: none !important; } /* jednotku ukazuje přepínač */
 .note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
@@ -1463,6 +1461,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   }
 
   /* ---------- Render ---------- */
+  var SMALL_REST = 100; // mm: kratší odřezek interní plán neuvádí
   function render(stock, kerf, demand, res) {
     resultsEl.innerHTML = "";
     var oldBar = document.getElementById("outBar"); if (oldBar) oldBar.remove();
@@ -1564,8 +1563,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       });
       count.append(lead);
       var rest = el("div", "kpi right");
-      // interní verze: nulový odřezek jako zelené „bez odřezku“
-      if (FIRMA && !(g.rest > 0)) { rest.classList.add("no-rest"); rest.append(el("b", "val", "bez odřezku")); }
+      // interní verze: odřezek kratší než 10 cm (i nulový) se neuvádí, je to jen odpad
+      if (FIRMA && !(g.rest >= SMALL_REST)) rest.classList.add("no-rest");
       else rest.append(el("span", "lab", "Odřezek"), el("b", "val", lenTxt(g.rest)));
       head.append(rest, count);
       body.append(head);
