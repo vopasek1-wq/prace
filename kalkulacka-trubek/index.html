@@ -199,6 +199,11 @@ button.primary {
 }
 button.primary:hover { background: var(--signal-hover); color: var(--ink); }
 button.primary.busy { cursor: progress; background: var(--signal-hover); }
+/* interní verze: Vypočítat sytě tyrkysové s bílým písmem, ať je jasně hlavní tlačítko */
+[data-firma] button.primary { background: var(--teal); color: #fff; }
+/* našeptávání zákazníků: bez šipky, nabídka se ukáže při psaní */
+#calcNote::-webkit-calendar-picker-indicator { display: none !important; }
+[data-firma] button.primary:hover, [data-firma] button.primary.busy { background: #0f5f72; color: #fff; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .error { margin: 0; padding: 10px 12px; border-left: 3px solid var(--danger); background: #fbeceb; color: var(--ink); font-weight: 700; font-size: 14px; }
 
@@ -457,7 +462,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] .price-item, [data-firma] .note-field { gap: 6px; }
 [data-firma] #form input[type="number"], [data-firma] #form input[type="text"], [data-firma] #form input[type="search"] { height: 36px; }
 [data-firma] .pieces { gap: 6px; }
-[data-firma] .prow.headrow { font-size: 14px; font-weight: 700; color: var(--ink); } /* popisky Počet a Délka trubky jako ostatní popisky */
+[data-firma] .prow.headrow { font-size: 14px; font-weight: 700; color: var(--ink); } /* popisky Počet a Délka kusu jako ostatní popisky */
 [data-firma] .prow { grid-template-columns: 6px minmax(0, 1fr) minmax(0, 1.3fr) 36px; gap: 6px; }
 [data-firma] .swatch { height: 24px; }
 [data-firma] #form button.icon { width: 36px; height: 36px; }
@@ -568,7 +573,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       <div class="fields">
         <div class="note-field" id="noteField" hidden>
           <label class="label" for="calcNote">Zákazník</label>
-          <input type="text" id="calcNote" maxlength="80" autocomplete="off" placeholder="Jméno, firma, zakázka…">
+          <input type="text" id="calcNote" maxlength="80" autocomplete="off" list="custList" placeholder="Jméno, firma, zakázka…"><datalist id="custList"></datalist>
         </div>
         <fieldset class="seg-choice">
           <legend class="label">Materiál</legend>
@@ -597,7 +602,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       </div>
 
       <div class="pieces">
-        <div class="prow headrow"><span></span><span>Počet</span><span>Délka trubky</span><span></span></div>
+        <div class="prow headrow"><span></span><span>Počet</span><span>Délka kusu</span><span></span></div>
         <div id="rows" class="pieces"></div>
       </div>
       <div class="actions">
@@ -1015,6 +1020,18 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     del.setAttribute("aria-label", "Odebrat řádek");
     del.addEventListener("click", function () { row.remove(); recolor(); save(); });
     row.append(sw, qtyWrap, lenWrap, del);
+    // Enter: z počtu na délku, z délky na další řádek; za vyplněným posledním řádkem přidá nový.
+    // Enter v prázdném posledním řádku spustí výpočet jako dřív.
+    qtyIn.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); lenIn.focus(); lenIn.select();
+    });
+    lenIn.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || e.ctrlKey || e.metaKey) return;
+      var next = row.nextElementSibling;
+      if (next) { e.preventDefault(); next.querySelector(".qty").focus(); return; }
+      if (lenIn.value && qtyIn.value) { e.preventDefault(); save(); addRow().querySelector(".qty").focus(); }
+    });
     rowsEl.appendChild(row);
     lenIn.id = "len-" + rowsEl.children.length;
     qtyIn.id = "qty-" + rowsEl.children.length;
@@ -1025,7 +1042,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   function lenAttrs(input) {
     input.min = cm() ? "0.1" : "1"; input.step = cm() ? "0.1" : "1";
     input.inputMode = cm() ? "decimal" : "numeric";
-    input.setAttribute("aria-label", "Délka trubky v " + (cm() ? "centimetrech" : "milimetrech"));
+    input.setAttribute("aria-label", "Délka kusu v " + (cm() ? "centimetrech" : "milimetrech"));
   }
   // řádky se předávají v milimetrech, do polí se zapíšou ve zvolené jednotce
   function setRows(list) {
@@ -2052,6 +2069,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   }
   function historyRender() {
     var h = histRead(), list = document.getElementById("histList"), q = document.getElementById("histSearch").value.trim().toLowerCase();
+    // našeptávání v poli Zákazník: jména z historie, každé jednou, nejnovější první
+    var cl = document.getElementById("custList"), seen = {};
+    cl.innerHTML = "";
+    h.forEach(function (e) {
+      var n = (e.note || "").trim();
+      if (n && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = true; var o = el("option"); o.value = n; cl.append(o); }
+    });
     list.innerHTML = "";
     document.getElementById("histCount").textContent = h.length ? String(h.length) : "";
     var hb = document.getElementById("histBadge");
@@ -2186,6 +2210,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   });
   document.getElementById("addRow").addEventListener("click", function () { addRow().querySelector(".qty").focus(); });
   document.getElementById("clear").addEventListener("click", function () {
+    // interní verze: vyplněné zadání se nesmaže omylem
+    if (FIRMA && currentRows().length > 1 && !window.confirm("Opravdu vymazat celé zadání?")) return;
     setRows([]); showEmpty();  errorEl.hidden = true; save();
     if (FIRMA) { noteIn.value = ""; try { localStorage.setItem(NOTE_KEY, ""); } catch (e) { /* ignorovat */ } }
   });
