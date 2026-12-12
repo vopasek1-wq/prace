@@ -543,7 +543,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   <header class="masthead">
     <div class="title">
       <h1>Řezání trubek na míru</h1>
-    <p class="note" id="note">Ocelové lešenářské trubky Ø 48,3 mm řežeme z originální délky 6040 mm. Kalkulačka rozloží kusy na co nejméně trubek s nejmenším odpadem a ověří, že méně to nejde. Prořez 3 mm na řez, tolerance ±5 mm.</p>
+    <p class="note" id="note">Ocelové lešenářské trubky řežeme z originální délky 6040 mm s ohledem na minimální prořez a odpad. Prořez činí 3 mm, tolerance ±5 mm.</p>
     </div>
     <svg class="drawing" id="cross" viewBox="0 18 600 166" role="img" aria-label="Trubka Ø 48,3 mm, délka 6 000 mm: bokorys a průřez">
       <!-- osy -->
@@ -2133,10 +2133,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   function matDesc() {
     var druh = document.getElementById("matAlu").checked ? "Hliníkové" : "Ocelové lešenářské";
     var nb = "\u00a0" + unit;
-    // krátce parametry a jak kalkulačka počítá (vejde se pod nadpis na 2–3 řádky)
-    return druh + " trubky Ø\u00a0" + fmt(OUTER_D) + "\u00a0mm řežeme z originální délky " + lenNum(REAL_STOCK).replace(/\s/g, "") + nb +
-      ". Kalkulačka rozloží kusy na co nejméně trubek s nejmenším odpadem a ověří, že méně to nejde. Prořez " +
-      lenNum(KERF) + nb + " na řez, tolerance ±" + lenNum(5) + nb + ".";
+    return druh + " trubky řežeme z originální délky " + lenNum(REAL_STOCK).replace(/\s/g, "") + nb + " s ohledem na minimální prořez a odpad. Prořez činí " + lenNum(KERF) + nb + ", tolerance ±" + lenNum(5) + nb + ".";
   }
   // záhlaví: popis, parametry a průřez trubky podle zvoleného materiálu
 
