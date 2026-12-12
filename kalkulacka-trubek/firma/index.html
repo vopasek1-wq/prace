@@ -598,7 +598,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     </div>
     <svg class="drawing" id="cross" viewBox="0 18 600 166" role="img" aria-label="Trubka Ø 48,3 mm, délka 6 000 mm: bokorys a průřez">
       <!-- osy -->
-      <path id="dAxes" d="M484 92H596M540 20V164" fill="none" style="stroke:var(--ink-soft)" stroke-width="1" stroke-dasharray="12 3 2 3"/>
+      <path id="dAxes" d="M484 92H596M540 36V148" fill="none" style="stroke:var(--ink-soft)" stroke-width="1" stroke-dasharray="12 3 2 3"/>
       <!-- bokorys vyrenderovaný z 3D modelu (obrázek se natáhne podle šířky) -->
       <!-- začátek trubky má pevný poměr stran (otvor se nedeformuje), natahuje se jen zbytek -->
       <svg id="dCap" x="6" y="42" width="40" height="100" viewBox="0 0 80 200" preserveAspectRatio="none"><image class="img3d dSide" width="1256" height="200" preserveAspectRatio="none"/></svg>
@@ -610,7 +610,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       <text id="dLen" x="244" y="174" text-anchor="middle" style="fill:var(--ink)" font-family="Open Sans, sans-serif" font-weight="700" font-size="19">6 000 mm</text>
       <!-- průřez -->
       <image id="dEndImg" class="img3d" x="490" y="42" width="100" height="100"/>
-      <text id="dDia" x="540" y="174" text-anchor="middle" style="fill:var(--ink)" font-family="Open Sans, sans-serif" font-weight="700" font-size="19">Ø 48,3</text>
+      <text id="dDia" x="540" y="174" text-anchor="middle" style="fill:var(--ink)" font-family="Open Sans, sans-serif" font-weight="700" font-size="16">Ø 48,3 × 4,05</text>
     </svg>
   </header>
 
@@ -2308,7 +2308,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     svg.setAttribute("viewBox", "0 18 " + W + " 166");
     var end = W - 130, cx = W - 60, dimR = W - 122, mid = (6 + dimR) / 2;
     function set(id, attr, v) { document.getElementById(id).setAttribute(attr, String(v)); }
-    set("dAxes", "d", "M" + (W - 116) + " 92H" + (W - 4) + "M" + cx + " 20V164");
+    // osy průřezu přesahují kružnici na všechny strany stejně (jen kousek, podle ISO 128)
+    set("dAxes", "d", "M" + (cx - 56) + " 92H" + (cx + 56) + "M" + cx + " 36V148");
     set("dExt", "d", "M6 148V176M" + dimR + " 148V176");
     set("dLine", "d", "M10 168H" + (mid - 54) + "M" + (mid + 54) + " 168H" + (dimR - 4));
     set("dArrows", "d", "M6 168l9-3.5v7zM" + dimR + " 168l-9-3.5v7z");
@@ -2336,6 +2337,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     var img = TUBE_IMG[alu ? "alu" : "steel"];
     document.querySelectorAll(".dSide").forEach(function (el) { el.setAttribute("href", img.side); });
     document.getElementById("dEndImg").setAttribute("href", img.end);
+    // označení trubky: vnější průměr × tloušťka stěny
+    document.getElementById("dDia").textContent = "Ø " + fmt(OUTER_D) + " × " + wallText;
     document.getElementById("cross").setAttribute("aria-label", "Trubka Ø " + fmt(OUTER_D) + " mm se stěnou " + wallText + " mm, délka " + fmt(STOCK) + " mm: bokorys a průřez");
   }
   ["matSteel", "matAlu"].forEach(function (id) {
