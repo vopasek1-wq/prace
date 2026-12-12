@@ -1835,10 +1835,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         window.addEventListener("afterprint", function () { document.body.classList.remove("printing-plan"); }, { once: true });
         window.print();
       });
-      if (restList.length) btn(FIRMA ? "Zbytky" : "Odřezky", null, function () {
+      if (restList.length) btn(FIRMA ? "Zbytky trubek" : "Odřezky", null, function () {
         // interní verze: seznam odřezků v okně (jako Vložit seznam a Historie), zákaznická ho tiskne
         if (FIRMA && window.HTMLDialogElement) {
-          if (!ocDlg) ocDlg = makeDlg("ocDlg", "oc-dlg", "Zbytky");
+          if (!ocDlg) ocDlg = makeDlg("ocDlg", "oc-dlg", "Zbytky trubek");
           while (ocDlg.children.length > 1) ocDlg.lastChild.remove();
           ocDlg.append(oc.querySelector(".tablewrap").cloneNode(true));
           // seznam zbytků jako text do schránky
