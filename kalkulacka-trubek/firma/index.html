@@ -1686,12 +1686,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var who = document.getElementById("calcNote").value.trim();
       if (who) lines.push("Zákazník: " + who, "");
       var alu = document.getElementById("matAlu").checked;
-      lines.push(alu ? "Hliníková trubka Ø 48,3 mm, tloušťka stěny 4,00 mm" : "Ocelová lešenářská trubka Ø 48,3 mm, tloušťka stěny 4,05 mm", "");
+      lines.push(alu ? "Hliníková lešenářská trubka" : "Ocelová lešenářská trubka", "");
       answer.querySelectorAll(".calc-row").forEach(function (r) {
         var k = r.querySelector(".k").textContent, f = r.querySelector(".f").textContent;
         var v = r.querySelector(".v").cloneNode(true);
         v.querySelectorAll(".pbadge").forEach(function (x) { x.remove(); });
-        if (k === "Materiál" || k === "Hmotnost") f = "";
+        if (k === "Materiál") return; // materiál je už v prvním řádku
+        if (k === "Hmotnost") f = "";
         if (k === "Celkem") lines.push("");
         lines.push(k + ": " + (f ? f + " = " : "") + v.textContent.trim());
       });
