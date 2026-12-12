@@ -1817,7 +1817,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       }
-      btn("Stáhnout PDF", "pdf", function (b) {
+      btn(FIRMA ? "PDF" : "Stáhnout PDF", "pdf", function (b) {
         buildPdf(sheetRows(), [24, 14, 16, 16], FIRMA, function (blob) { download(blob, "pdf"); });
       });
       // interní verze tlačítko Stáhnout Word nemá
