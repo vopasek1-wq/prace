@@ -536,6 +536,11 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 #histOpen .badge:empty { display: none; }
 /* Zákazník a Historie na jednom řádku */
 /* Vložit seznam kompaktně: jednotky na jednom řádku, nižší pole */
+.dlg.bulk-dlg { width: min(620px, calc(100vw - 32px)); }
+.bulk-dlg .dlg-head { gap: 16px; }
+.bulk-dlg .dlg-head h2 { white-space: nowrap; }
+.bulk-dlg .dlg-head .bulk-units { margin-left: auto; }
+@media (max-width: 599px) { .bulk-dlg .dlg-head { flex-wrap: wrap; row-gap: 8px; } .bulk-dlg .dlg-head .bulk-units { order: 3; flex-basis: 100%; margin-left: 0; } }
 .bulk-units { display: flex; align-items: center; gap: 12px; }
 .bulk-units .label { margin: 0; white-space: nowrap; }
 .bulk-units .choices { width: 150px; }
@@ -2442,7 +2447,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     bu.innerHTML = '<span class="label">Jednotky délky</span><div class="choices">' +
       '<label><input type="radio" name="bulkUnit" id="bulkCm" value="cm"><span>cm</span></label>' +
       '<label><input type="radio" name="bulkUnit" id="bulkMm" value="mm"><span>mm</span></label></div>';
-    bulkBox.prepend(bu);
+    bulkDlg.querySelector(".dlg-head button").before(bu); // na řádek s nadpisem, před křížek
     document.getElementById(cm() ? "bulkCm" : "bulkMm").checked = true;
     ["bulkMm", "bulkCm"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", function () { setUnit(id === "bulkCm" ? "cm" : "mm"); save(); });
