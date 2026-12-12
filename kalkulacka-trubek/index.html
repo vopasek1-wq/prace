@@ -439,7 +439,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 .hist-list .h-meta > span:empty { display: none; }
 .hist-list .h-meta > span:not(:empty) ~ span:not(:empty)::before { content: " · "; }
 .hist-list button { min-height: 36px; padding: 0 10px; }
-.hist-list button.h-del { width: 36px; padding: 0; }
+.hist-list button.h-del { width: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.hist-list button.h-del svg { display: block; }
 .hist-list button.h-del { color: var(--danger); font-size: 18px; font-weight: 400; }
 .hist-list button.h-del:hover { color: #fff; background: var(--danger); border-color: var(--danger); }
 .print-form button { width: 100%; min-height: 44px; }
@@ -2070,7 +2071,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
        ["m-bars", e.bars + "\u00a0" + (e.bars === 1 ? "trubka" : e.bars > 1 && e.bars < 5 ? "trubky" : "trubek")],
        ["m-sum", e.total !== null && e.total !== undefined ? kc(e.total) : ""]].forEach(function (c) { meta.append(el("span", c[0], c[1])); });
       info.append(meta);
-      var open = el("button", null, "Otevřít"), del = el("button", "h-del", "×");
+      var open = el("button", null, "Otevřít"), del = el("button", "h-del");
+      // ikona koše (barvu bere z textu tlačítka: červená, při najetí bílá)
+      del.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>';
       open.type = del.type = "button";
       del.setAttribute("aria-label", "Smazat záznam " + (e.note || when));
       open.addEventListener("click", function () { historyOpen(e); });
