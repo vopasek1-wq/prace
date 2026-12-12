@@ -382,6 +382,10 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   [data-firma] body.printing-summary .print-head { display: block; margin-bottom: 14px; }
   [data-firma] body.printing-summary .toprow { display: block; }
   [data-firma] body.printing-summary .toprow > * { margin-bottom: 8px; break-inside: avoid; }
+  /* dlouhý přehled délek se smí rozdělit na víc stran (jinak by celý blok přeskočil na další stranu a první by zůstala prázdná) */
+  [data-firma] body.printing-summary .toprow, [data-firma] body.printing-summary .toprow > .overview { break-inside: auto; }
+  [data-firma] body.printing-summary .overview tr { break-inside: avoid; }
+  [data-firma] body.printing-summary .overview tfoot { display: table-row-group; } /* součet jen jednou na konci, ne na každé straně */
   /* kompaktní tisk souhrnu: bez poznámky „Nejmenší možný počet trubek“, menší okraje a řádky */
   [data-firma] body.printing-summary .proof, .pbadge { display: none !important; }
   [data-firma] body.printing-summary .print-head { margin-bottom: 10px; }
