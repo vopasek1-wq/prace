@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}kalkulacka-trubek/
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}kalkulacka-trubek/
     steps:
       - uses: actions/checkout@v7
 
@@ -45,5 +45,16 @@ jobs:
         with:
           path: _site
 
+      # GitHub občas hned po nahrání stránku ještě nenajde („No artifacts named github-pages“),
+      # proto se při chybě po 30 s zkusí nasazení ještě jednou
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Počkat před druhým pokusem
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
