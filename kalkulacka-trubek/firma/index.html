@@ -1265,12 +1265,13 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         for (var j = items.length - 1; j >= 0; j--) if (take[j * (C + 1) + c2]) { a[items[j].t] += items[j].n; c2 -= items[j].w; }
         return { a: a, v: dp[C] };
       }
+      var conv = false;
       for (var iter = 0; iter < 3000; iter++) {
         var pi = new Array(m).fill(0);
         for (var r = 0; r < m; r++) { var cb = cols[basis[r]].cost; if (cb) for (var j2 = 0; j2 < m; j2++) pi[j2] += cb * Binv[r][j2]; }
         var enter = null, neg = pi.findIndex(function (v) { return v < -1e-9; });
         if (neg >= 0) { var e = new Array(m).fill(0); e[neg] = -1; enter = { a: e, cost: 0 }; }
-        else { var pr = price(pi); if (pr.v <= 1 + 1e-9) break; enter = { a: pr.a, cost: 1 }; }
+        else { var pr = price(pi); if (pr.v <= 1 + 1e-9) { conv = true; break; } enter = { a: pr.a, cost: 1 }; }
         var u = Binv.map(function (row) { return row.reduce(function (s, v, j) { return s + v * enter.a[j]; }, 0); });
         var out = -1, ratio = Infinity;
         for (var r2 = 0; r2 < m; r2++) if (u[r2] > 1e-9 && xB[r2] / u[r2] < ratio - 1e-12) { ratio = xB[r2] / u[r2]; out = r2; }
@@ -1292,7 +1293,8 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         if (c.cost && xB[r] > 1e-9) { value += xB[r]; res.push({ a: c.a, x: xB[r] }); }
       });
       res.sort(function (p, q) { return (q.x % 1) - (p.x % 1); });
-      return { value: value, cols: res };
+      // pi: duální ceny kusů (jen když výpočet doběhl do optima) – pro odhad v přesném hledání
+      return { value: value, cols: res, pi: conv ? pi : null };
     }
 
     function exactSearch(n, demandVec, lo) {
@@ -1314,16 +1316,41 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
         if (rem.every(function (r) { return r === 0; })) return [];
         if (k === 0 || aborted) return null;
         if (--budget < 0) { aborted = true; return null; }
-        if (deadline && (++steps & 8191) === 0 && Date.now() > deadline) { aborted = true; return null; }
+        if (deadline && (++steps & 255) === 0 && Date.now() > deadline) { aborted = true; return null; }
         var need = rem.reduce(function (s, r, j) { return s + r * types[j].w; }, 0);
         if (need > k * cap) return null;
         var key = rem.join(",") + "/" + k;
         if (memo.has(key)) return null;
         var i = rem.findIndex(function (r) { return r > 0; });
-        for (var pi = 0; pi < pats.length; pi++) {
-          var p = pats[pi];
+        var order = pats, dual = null, slack = 0;
+        if (deadline && k > 1) {
+          // důkladné ověření (LP nad zbytkem):
+          // - když LP odhad zbytku přesahuje k trubek, větev nemá řešení;
+          // - každá trubka v řešení s k trubkami "plýtvá" vůči duálním cenám nejvýše o k − LP,
+          //   takže vzory s větší ztrátou se vůbec nezkoušejí;
+          // - vzory z LP řešení se zkoušejí jako první, celočíselné LP řešení je rovnou výsledek
+          var lpN = columnGeneration(rem);
+          if (lpN) {
+            if (Math.ceil(lpN.value - 1e-6) > k) { memo.set(key, true); return null; }
+            if (lpN.value <= k + 1e-6 && lpN.cols.every(function (c) { return Math.abs(c.x - Math.round(c.x)) < 1e-6; })) {
+              var whole = [], left = rem.slice();
+              lpN.cols.forEach(function (c) {
+                for (var t = 0; t < Math.round(c.x); t++) {
+                  var tk = left.map(function (r, j) { return Math.min(r, c.a[j]); });
+                  if (tk.some(Boolean)) { tk.forEach(function (v, j) { left[j] -= v; }); whole.push(tk); }
+                }
+              });
+              if (whole.length <= k && left.every(function (r) { return r === 0; })) return whole;
+            }
+            order = lpN.cols.slice().sort(function (p, q) { return q.x - p.x; }).map(function (c) { return c.a; }).concat(pats);
+            if (lpN.pi) { dual = lpN.pi; slack = k - lpN.value; }
+          }
+        }
+        for (var pi = 0; pi < order.length; pi++) {
+          var p = order[pi];
           if (!p[i]) continue;
           var take = rem.map(function (r, j) { return Math.min(r, p[j]); });
+          if (dual && 1 - take.reduce(function (s, v, j) { return s + v * dual[j]; }, 0) > slack + 1e-7) continue;
           var sub = can(rem.map(function (r, j) { return r - take[j]; }), k - 1);
           if (sub) { sub.push(take); return sub; }
         }
