@@ -536,7 +536,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 #histOpen .badge:empty { display: none; }
 /* Zákazník a Historie na jednom řádku */
 /* Vložit seznam kompaktně: jednotky na jednom řádku, nižší pole */
-.dlg.bulk-dlg { width: min(620px, calc(100vw - 32px)); }
+.dlg.bulk-dlg { width: min(760px, calc(100vw - 32px)); }
 .bulk-dlg .dlg-head { gap: 16px; }
 .bulk-dlg .dlg-head h2 { white-space: nowrap; }
 .bulk-dlg .dlg-head .bulk-units { margin-left: auto; }
@@ -554,7 +554,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] #form .pieces + .actions #bulkOpen:last-child { grid-column: 1 / -1; }
 .bulk-dlg .bulk { padding-top: 0; border-top: 0; gap: 8px; }
 /* v okně má pole pevnou výšku a delší seznam se posouvá, okno nemění velikost */
-.bulk-dlg .bulk textarea { height: 170px !important; min-height: 0; overflow-y: auto; }
+.bulk-dlg .bulk textarea { height: min(420px, calc(100vh - 260px)) !important; min-height: 0; overflow-y: auto; }
 .bulk-dlg .bulk > .label { font-weight: 400; }
 .bulk-dlg .actions { justify-content: flex-end; }
 .bulk-dlg .actions button.primary { width: auto; min-height: 40px; padding: 0 20px; font-size: 14px; }
