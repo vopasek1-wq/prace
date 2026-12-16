@@ -88,6 +88,8 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap
 .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 20px; display: grid; gap: 16px; }
 .panel h2 { font-size: 24px; line-height: 1.25; }
 .label { font-size: 14px; font-weight: 700; color: var(--ink); }
+[data-firma] .price-item .unit::after { content: "Kč bez DPH"; }
+[data-firma] .price-item .unit input { padding-right: 96px; }
 .fields { display: grid; gap: 14px; }
 .units .choices span { min-height: 36px; }
 .price-field { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -639,7 +641,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
           <input type="text" id="calcNote" maxlength="80" autocomplete="off" list="custList" placeholder="Jméno, firma, zakázka…"><datalist id="custList"></datalist>
           <div class="choices cust-type" role="radiogroup" aria-label="Typ zákazníka">
             <label><input type="radio" name="cust" id="custFirma" value="firma" checked><span>Firma</span></label>
-            <label><input type="radio" name="cust" id="custObcan" value="obcan"><span>Občan</span></label>
+            <label><input type="radio" name="cust" id="custObcan" value="obcan"><span>Soukromá osoba</span></label>
           </div>
         </div>
         <fieldset class="seg-choice">
@@ -754,7 +756,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   var VAT = 0.21; // základní sazba DPH pro trubky
   function obcan() { return FIRMA && document.getElementById("custObcan").checked; }
   function r2(n) { return Math.round(n * 100) / 100; }
-  // ceny se zadávají bez DPH; firmě se počítá bez DPH + DPH, občanovi rovnou ceny s DPH
+  // ceny se zadávají bez DPH; firmě se počítá bez DPH + DPH, soukromé osobě rovnou ceny s DPH
   function moneyRows(cuts, bars, price, pprice) {
     var ob = obcan(), f = 1 + VAT;
     var cu = ob ? r2(price * f) : price, pu = pprice === null ? null : ob ? r2(pprice * f) : pprice;
