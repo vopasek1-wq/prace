@@ -206,6 +206,7 @@ button.primary.busy { cursor: progress; background: var(--signal-hover); }
 #calcNote::-webkit-calendar-picker-indicator { display: none !important; }
 [data-firma] button.primary:hover, [data-firma] button.primary.busy { background: #0f5f72; color: #fff; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.merge-note { margin: 0; padding: 8px 12px; border-left: 3px solid var(--teal); background: #e8f3f6; color: var(--ink); font-size: 14px; }
 .error { margin: 0; padding: 10px 12px; border-left: 3px solid var(--danger); background: #fbeceb; color: var(--ink); font-weight: 700; font-size: 14px; }
 
 .bulk { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--rule-strong); }
@@ -669,6 +670,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       </div>
 
       <p class="error" id="error" role="alert" hidden></p>
+      <p class="merge-note" id="mergeNote" role="status" hidden></p>
       <button type="submit" class="primary">Vypočítat</button>
 
       <div class="bulk">
@@ -1960,6 +1962,19 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       agg[l] += q;
     }
     if (!order.length) return fail("Přidej alespoň jednu délku kusu.");
+    // interní verze: stejné délky zadané víckrát se sloučí do jednoho řádku (jen po akci uživatele, ne při psaní)
+    var mergeNote = document.getElementById("mergeNote");
+    if (FIRMA && after) {
+      var parts = {}, filled = 0;
+      rows.forEach(function (r) { if (r[0] > 0 && r[1] > 0) { filled++; (parts[r[0]] = parts[r[0]] || []).push(r[1]); } });
+      if (filled > order.length) {
+        setRows(order.map(function (l) { return [l, agg[l]]; })); save();
+        mergeNote.textContent = "Sloučeny stejné délky: " + order.filter(function (l) { return parts[l].length > 1; }).map(function (l) {
+          return lenTxt(l) + " (" + parts[l].join(" + ") + " = " + agg[l] + "\u00a0ks)";
+        }).join(", ") + ".";
+        mergeNote.hidden = false;
+      } else mergeNote.hidden = true;
+    }
     var demand = order.map(function (l) { return { len: l, qty: agg[l] }; });
     if (demand.reduce(function (s, d) { return s + d.qty; }, 0) > 5000) return fail("Najednou lze spočítat nejvýše 5000 kusů.");
     // stejné zadání (např. jen změna ceny) se znovu nepočítá
@@ -2520,6 +2535,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     job++; if (worker) { worker.terminate(); worker = null; } setBusy(false); // rozpracovaný výpočet se zahodí
     resultsEl.innerHTML = "";
     var oldBar = document.getElementById("outBar"); if (oldBar) oldBar.remove();
+    document.getElementById("mergeNote").hidden = true;
     document.getElementById("status").textContent = "";
     document.getElementById("answer").innerHTML = "";
     Array.prototype.forEach.call(document.querySelectorAll("#toprow .overview"), function (o) { o.remove(); });
