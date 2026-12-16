@@ -685,7 +685,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 
       <details class="history" id="history" hidden open>
         <summary>Historie <span class="h2-note" id="histCount"></span></summary>
-        <input type="search" id="histSearch" placeholder="Hledat podle zákazníka nebo čísla" aria-label="Hledat v historii podle zákazníka nebo čísla nabídky" autocomplete="off">
+        <input type="search" id="histSearch" placeholder="Hledat podle zákazníka" aria-label="Hledat v historii podle zákazníka" autocomplete="off">
         <ol class="hist-list" id="histList"></ol>
         <p class="hint" id="histEmpty" hidden>Zatím žádný výpočet.</p>
         <button type="button" id="histClear">Smazat historii</button>
@@ -2237,7 +2237,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       info.append(el("span", "h-note" + (e.note ? "" : " none"), e.note || "bez zákazníka"));
       // údaje jako samostatné buňky: v širokém okně tvoří sloupce, v úzkém jsou za sebou s tečkou
       var meta = el("span", "h-meta");
-      [["m-no", e.no ? "č.\u00a0" + e.no : ""], ["m-when", when], ["m-mat", e.alu ? "Hliník" : "Ocel"], ["m-ks", e.pieces + "\u00a0ks"],
+      [["m-when", when], ["m-mat", e.alu ? "Hliník" : "Ocel"], ["m-ks", e.pieces + "\u00a0ks"],
        ["m-bars", e.bars + "\u00a0" + (e.bars === 1 ? "trubka" : e.bars > 1 && e.bars < 5 ? "trubky" : "trubek")],
        ["m-sum", e.total !== null && e.total !== undefined ? kc(e.total) : ""]].forEach(function (c) { meta.append(el("span", c[0], c[1])); });
       info.append(meta);
