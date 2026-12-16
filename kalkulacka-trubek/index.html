@@ -418,6 +418,9 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
   [data-firma] body.printing-summary .overview .calc-h { margin: 0 0 6px; }
   [data-firma] body.printing-summary .overview th, [data-firma] body.printing-summary .overview td { padding: 4px 10px; font-size: 13px; }
   [data-firma] body.printing-summary .tablewrap.split .ov-sum { padding: 4px 10px; font-size: 13px; }
+  /* žádné odsazení za posledním blokem – jinak by vznikla prázdná stránka navíc */
+  body.printing-summary #toprow, body.printing-summary #toprow > :last-child { margin-bottom: 0; }
+  [data-firma] body.printing-summary .ov-print td, [data-firma] body.printing-summary .ov-print th { padding: 4px 10px; font-size: 13px; }
   body.printing-plan .results { display: flex; flex-direction: column; }
   body.printing-plan .results .overview { order: -1; }
   [data-firma] body.printing-plan .overview .ov-t { display: none; }
@@ -573,23 +576,24 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 [data-firma] .overview th.n, [data-firma] .overview td.n { text-align: left; }
 [data-firma] .overview .lenv { min-width: 0; text-align: left; } /* délka hned u barevného proužku */
 /* dlouhý přehled délek: na obrazovce jedna tabulka pod sebou, v tisku dva sloupce vedle sebe */
-.tablewrap.split > table + table thead { display: none; }
+.tablewrap.split .ov-cols > table + table thead { display: none; }
 .tablewrap.split .ov-sum { padding: 10px 14px; font-weight: 700; }
 .tablewrap.collapsed .ov-more { display: none; }
-.tablewrap.collapsed > table + table { display: none; }
+.ov-print { display: none; }
+.tablewrap.collapsed .ov-cols > table + table { display: none; }
 .ov-toggle { display: block; width: 100%; min-height: 40px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: var(--panel); color: var(--teal); font-weight: 700; cursor: pointer; }
 .ov-toggle::after { content: " ▾"; }
 .ov-toggle[aria-expanded="true"]::after { content: " ▴"; }
 .ov-toggle:hover { background: #e8f1f4; }
 @media print {
-  .tablewrap.split { display: flex; flex-wrap: wrap; align-items: flex-start; }
-  .tablewrap.split > table { flex: 1 1 0; width: auto; }
-  .tablewrap.split > table + table { border-left: 1px solid var(--rule); }
-  .tablewrap.split > table + table thead { display: table-header-group; }
+  .tablewrap { overflow: visible; }
+  .tablewrap.split .ov-cols, .tablewrap.split > .ov-sum { display: none; }
+  .tablewrap.split .ov-print { display: table; width: 100%; }
+  .ov-print .ov-q2 { border-left: 1px solid var(--rule); width: 1%; padding-right: 32px; white-space: nowrap; }
+  .ov-print tbody.ov-last { break-inside: avoid; }
+  .ov-print .ov-sumrow td { font-weight: 700; }
   .tablewrap.collapsed .ov-more { display: table-row; }
-  .tablewrap.collapsed > table + table { display: table; }
   .ov-toggle { display: none !important; }
-  .tablewrap.split .ov-sum { flex-basis: 100%; border-top: 1px solid var(--rule); margin-top: -1px; }
 }
 /* interní verze: kompaktnější karty plánu řezání */
 [data-firma] .pat { padding: 8px 16px 6px 12px; }
@@ -1723,7 +1727,37 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       t2.append(tb2);
       tf.remove();
       tw.classList.add("split");
-      tw.append(t2, el("div", "ov-sum mono", "Celkem " + totalPieces + " ks"));
+      // obě tabulky ve vlastním kontejneru, součet pod ním: v tisku se pak nezlomí stránka těsně před součtem
+      var cols = el("div", "ov-cols");
+      cols.append(table, t2);
+      tw.append(cols, el("div", "ov-sum mono", "Celkem " + totalPieces + " ks"));
+      // pro tisk jedna tabulka o 4 sloupcích (levá a pravá půlka vedle sebe); poslední řádek je se součtem
+      // v samostatném tbody, které se nesmí rozdělit – součet tak nikdy nezůstane sám na další stránce
+      var pt = el("table", "ov-print");
+      pt.innerHTML = "<thead><tr><th>Počet</th><th class=\"n\">Délka</th><th class=\"ov-q2\">Počet</th><th class=\"n\">Délka</th></tr></thead>";
+      var pb = el("tbody");
+      for (var pi = 0; pi < half; pi++) {
+        var ptr = el("tr");
+        [rowsAll[pi], rowsAll[half + pi]].forEach(function (src, side) {
+          if (src) Array.prototype.forEach.call(src.children, function (c, ci) {
+            var cl = c.cloneNode(true);
+            if (side && !ci) cl.classList.add("ov-q2");
+            ptr.append(cl);
+          });
+          else ptr.append(el("td", "ov-q2"), el("td"));
+        });
+        if (pi === half - 1) {
+          pt.append(pb);
+          pb = el("tbody", "ov-last");
+        }
+        pb.append(ptr);
+      }
+      var psr = el("tr", "ov-sumrow"), psc = el("td", "mono", "Celkem " + totalPieces + " ks");
+      psc.colSpan = 4;
+      psr.append(psc);
+      pb.append(psr);
+      pt.append(pb);
+      tw.append(pt);
       // na obrazovce jen prvních 10 délek, zbytek po rozbalení (tisk ukazuje vždy všechny)
       var SHOW = 10;
       rowsAll.slice(SHOW).forEach(function (r) { r.classList.add("ov-more"); });
