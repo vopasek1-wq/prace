@@ -564,7 +564,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
 /* počet a délka těsně vedle sebe: úzký sloupec počtu, délka hned za ním */
 [data-firma] .overview th:first-child, [data-firma] .overview td:first-child { width: 1%; padding-right: 32px; white-space: nowrap; }
 [data-firma] .overview th.n, [data-firma] .overview td.n { text-align: left; }
-[data-firma] .overview .lenv { min-width: 4.6em; }
+[data-firma] .overview .lenv { min-width: 0; text-align: left; } /* délka hned u barevného proužku */
 /* dlouhý přehled délek: na obrazovce jedna tabulka pod sebou, v tisku dva sloupce vedle sebe */
 .tablewrap.split > table + table thead { display: none; }
 .tablewrap.split .ov-sum { padding: 10px 14px; font-weight: 700; }
@@ -1800,8 +1800,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var R = [];
       function row(style, cells) { R.push({ style: style, cells: cells || [] }); }
       row("title", [document.getElementById("matAlu").checked ? "Hliníkové trubky" : "Ocelové trubky"]);
-      var no = FIRMA ? offerNo() : null, today = new Date();
-      if (no) row("text", ["Nabídka č. " + no + " ze dne " + today.getDate() + ". " + (today.getMonth() + 1) + ". " + today.getFullYear()]);
       row();
       // interní verze: počty jsou už v Ceně a v Přehledu délek, takže samostatné Množství odpadá
       if (price === null) {
@@ -2178,11 +2176,6 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     try { localStorage.setItem(NO_KEY, JSON.stringify({ y: y, n: n })); } catch (e) { /* ignorovat */ }
     return y + "-" + ("000" + n).slice(-4);
   }
-  function offerNo() {
-    var k = histKey(document.getElementById("matAlu").checked, currentRows()), hit = null;
-    histRead().forEach(function (e) { if (!hit && histKey(e.alu, e.rows) === k) hit = e; });
-    return hit && hit.no ? hit.no : null;
-  }
   function historyAdd(res) {
     var alu = document.getElementById("matAlu").checked, rows = currentRows();
     var cuts = res.bars.reduce(function (s, b) { return s + b.pieces.length - 1 + (b.endCut ? 1 : 0); }, 0), cp = cutPrice(), pp = pipePrice();
@@ -2418,15 +2411,12 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
     ph.setAttribute("aria-hidden", "true");
     var phLogo = el("img");
     phLogo.src = LOGO_DARK; phLogo.alt = "MOVITECH";
-    var phTitle = el("h1"), phNo = el("p");
-    ph.append(phLogo, el("div", "ph-rule"), phTitle, phNo);
+    var phTitle = el("h1");
+    ph.append(phLogo, el("div", "ph-rule"), phTitle);
     document.querySelector(".page").prepend(ph);
-    // obsah se doplní těsně před tiskem: materiál, číslo nabídky a dnešní datum
+    // nadpis se doplní těsně před tiskem podle materiálu (číslo nabídky se netiskne)
     window.addEventListener("beforeprint", function () {
       phTitle.textContent = document.getElementById("matAlu").checked ? "Hliníkové trubky" : "Ocelové trubky";
-      var no = offerNo(), d = new Date();
-      phNo.textContent = no ? "Nabídka č. " + no + " ze dne " + d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear() : "";
-      phNo.hidden = !no;
     });
   }
   if (FIRMA && window.HTMLDialogElement) {
