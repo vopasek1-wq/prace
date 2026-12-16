@@ -2400,7 +2400,7 @@ tfoot .sum-label td { padding-bottom: 0; font: 400 13px var(--display); color: v
       var L = function (v) { return lenNum(v).replace(/\s/g, "\u00a0") + nb; };
       // nezlomitelné mezery drží parametr pohromadě, tečka zůstává na konci řádku
       var D = "\u00a0· ";
-      return "Délka trubky\u00a0" + L(REAL_STOCK) + ", využitelných\u00a0" + L(REAL_STOCK - RESERVE) + D + "prořez\u00a0" + L(KERF) +
+      return "Prořez\u00a0" + L(KERF) +
         D + "tolerance\u00a0±" + L(5) + D + "odřezky pod\u00a0" + L(SMALL_REST) + " se v plánu neuvádějí";
     }
     return druh + " trubky řežeme z originální délky " + lenNum(REAL_STOCK).replace(/\s/g, "") + nb + " s ohledem na minimální prořez a odpad. Prořez činí " + lenNum(KERF) + nb + ", tolerance ±" + lenNum(5) + nb + ".";
