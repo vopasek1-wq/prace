@@ -1,6 +1,7 @@
 name: Kalkulačka trubek – GitHub Pages
 
-# Na Pages se nahrává jen složka kalkulacka-trubek (ostatní složky repozitáře se nezveřejňují).
+# Na Pages se nahrává jen složka kalkulacka-trubek a tabule chyb ve složce chyby (ostatní složky repozitáře se nezveřejňují).
+# Tabule chyb: https://<uživatel>.github.io/<repozitář>/chyby/
 # Adresa: https://<uživatel>.github.io/<repozitář>/kalkulacka-trubek/
 # Firemní verze s cenou řezání: https://<uživatel>.github.io/<repozitář>/kalkulacka-trubek/firma/
 # Jednorázově je potřeba v Settings → Pages nastavit Source: GitHub Actions.
@@ -11,6 +12,7 @@ on:
     paths:
       - kalkulacka-trubek/index.html
       - kalkulacka-trubek/firma/index.html
+      - chyby/**
       - .github/workflows/pages-kalkulacka-trubek.yml
   workflow_dispatch:
 
@@ -38,6 +40,7 @@ jobs:
           mkdir -p _site/kalkulacka-trubek/firma
           cp kalkulacka-trubek/index.html _site/kalkulacka-trubek/index.html
           cp kalkulacka-trubek/firma/index.html _site/kalkulacka-trubek/firma/index.html
+          cp -r chyby _site/chyby
 
       - uses: actions/configure-pages@v6
 
